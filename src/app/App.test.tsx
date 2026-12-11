@@ -1,0 +1,170 @@
+// @vitest-environment jsdom
+
+import { act, cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { adminFetch } from '../shared/api/admin';
+import { App } from './App';
+
+const pages = {
+  overview: <h1>Огляд</h1>,
+  orders: <h1>Замовлення</h1>,
+  catalog: <h1>Каталог</h1>,
+};
+
+function response(status: number) {
+  return new Response(null, { status });
+}
+
+function authenticated() {
+  return Response.json({ authenticated: true });
+}
+
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, '', '/');
+});
+
+describe('CRM session and navigation', () => {
+  it('opens the requested page after login and stays on it after signing out', async () => {
+    window.history.replaceState(null, '', '/orders');
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(response(401))
+      .mockResolvedValueOnce(authenticated())
+      .mockResolvedValueOnce(response(204));
+    vi.stubGlobal('fetch', fetch);
+    const user = userEvent.setup();
+
+    render(<App pages={pages} />);
+
+    await user.type(
+      await screen.findByLabelText('Пароль'),
+      'synthetic-password',
+    );
+    await user.click(screen.getByRole('button', { name: 'Увійти' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Замовлення' }),
+    ).toBeTruthy();
+    expect(fetch).toHaveBeenNthCalledWith(
+      2,
+      '/api/admin/auth/login',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ password: 'synthetic-password' }),
+      }),
+    );
+    expect(
+      screen
+        .getByRole('link', { name: 'Замовлення' })
+        .getAttribute('aria-current'),
+    ).toBe('page');
+
+    await user.click(screen.getByRole('link', { name: 'Каталог' }));
+    expect(screen.getByRole('heading', { name: 'Каталог' })).toBeTruthy();
+    expect(window.location.pathname).toBe('/catalog');
+    expect(document.activeElement).toBe(screen.getByRole('main'));
+
+    await user.click(screen.getByRole('button', { name: 'Вийти' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Вхід до CRM' }),
+    ).toBeTruthy();
+    expect(window.location.pathname).toBe('/catalog');
+    expect(fetch).toHaveBeenNthCalledWith(
+      3,
+      '/api/admin/auth/session',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+  });
+
+  it('reports incorrect passwords and rate limiting in the form', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn<typeof globalThis.fetch>()
+        .mockResolvedValueOnce(response(401))
+        .mockResolvedValueOnce(response(401))
+        .mockResolvedValueOnce(response(429)),
+    );
+    const user = userEvent.setup();
+    render(<App pages={pages} />);
+
+    const password = await screen.findByLabelText('Пароль');
+    await user.type(password, 'incorrect');
+    await user.click(screen.getByRole('button', { name: 'Увійти' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Неправильний пароль.',
+    );
+    expect(password.getAttribute('aria-invalid')).toBe('true');
+
+    await user.click(screen.getByRole('button', { name: 'Увійти' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Забагато спроб. Спробуйте пізніше.',
+    );
+    expect(screen.queryByRole('navigation')).toBeNull();
+  });
+
+  it('retries a session check and returns to login when a protected request reports expiry', async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockRejectedValueOnce(new TypeError('Offline'))
+      .mockResolvedValueOnce(authenticated())
+      .mockResolvedValueOnce(response(401));
+    vi.stubGlobal('fetch', fetch);
+    const user = userEvent.setup();
+    render(<App pages={pages} />);
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Не вдалося перевірити сеанс.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Повторити' }));
+    expect(await screen.findByRole('heading', { name: 'Огляд' })).toBeTruthy();
+
+    await act(async () => {
+      await expect(adminFetch('/overview')).rejects.toMatchObject({
+        status: 401,
+      });
+    });
+    expect(screen.getByRole('status').textContent).toBe(
+      'Сеанс завершився. Увійдіть ще раз.',
+    );
+    expect(screen.queryByRole('navigation')).toBeNull();
+  });
+
+  it('retains the active session if logout fails and allows another attempt', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn<typeof globalThis.fetch>()
+        .mockResolvedValueOnce(authenticated())
+        .mockResolvedValueOnce(response(503))
+        .mockResolvedValueOnce(response(204)),
+    );
+    const user = userEvent.setup();
+    render(<App pages={pages} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Вийти' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Не вдалося вийти. Спробуйте ще раз.',
+    );
+    expect(screen.getByRole('heading', { name: 'Огляд' })).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Вийти' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Вхід до CRM' }),
+    ).toBeTruthy();
+  });
+
+  it('aborts a session check on unmount', () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockReturnValue(new Promise(() => {}));
+    vi.stubGlobal('fetch', fetch);
+    const { unmount } = render(<App pages={pages} />);
+
+    const signal = fetch.mock.calls[0]?.[1]?.signal;
+    expect(signal?.aborted).toBe(false);
+    unmount();
+    expect(signal?.aborted).toBe(true);
+  });
+});

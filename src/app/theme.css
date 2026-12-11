@@ -1,0 +1,299 @@
+:root {
+  color-scheme: dark;
+  --vf-paper: #142128;
+  --vf-chrome: #101b21;
+  --vf-ink: #ece9df;
+  --vf-muted: #bac6c7;
+  --vf-stroke: #465c65;
+  --vf-control-stroke: #647b84;
+  --vf-input: #202e35;
+  --vf-hover: #20323a;
+  --vf-accent: #71434d;
+  --vf-on-accent: #f5ece4;
+  --vf-focus: #f5ddc4;
+  --vf-error: #ffc1b9;
+  --vf-pay-bg: #263d36;
+  --vf-pay-ink: #c0ddc9;
+  --vf-due-bg: #433527;
+  --vf-due-ink: #f3d6a9;
+  --vf-radius: 5px;
+  --vf-ui: 'Manrope', system-ui, sans-serif;
+  --vf-display: 'Cormorant Garamond', Georgia, serif;
+  --vf-mono: 'Cascadia Mono', Consolas, ui-monospace, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--vf-paper);
+  color: var(--vf-ink);
+  font: 400 13px/1.45 var(--vf-ui);
+}
+
+:where(.vf-workspace, .vf-auth) :focus-visible {
+  outline: 2px solid var(--vf-focus);
+  outline-offset: 3px;
+}
+
+.vf-app-wordmark {
+  display: block;
+  width: min(100%, 148px);
+  aspect-ratio: 566.929 / 78.241;
+  background: currentColor;
+  mask: url('./assets/wordmark.svg') center / contain no-repeat;
+}
+
+.vf-workspace {
+  display: grid;
+  grid-template-columns: clamp(148px, 20vw, 224px) minmax(0, 1fr);
+  min-height: 100svh;
+}
+
+.vf-app-skip {
+  position: fixed;
+  z-index: 2;
+  inset: 8px auto auto 8px;
+  padding: 12px;
+  border-radius: var(--vf-radius);
+  background: var(--vf-ink);
+  color: var(--vf-paper);
+  transform: translateY(calc(-100% - 12px));
+}
+
+.vf-app-skip:focus {
+  transform: none;
+}
+
+.vf-app-chrome {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: 42px;
+  min-width: 0;
+  height: 100svh;
+  padding: 36px 16px 20px;
+  overflow-y: auto;
+  border-inline-end: 1px solid var(--vf-stroke);
+  background:
+    linear-gradient(180deg, var(--vf-chrome) 0% 31%, rgb(16 27 33 / 21%) 100%),
+    url('./assets/fog-oil.jpg') 16% center / auto 100% no-repeat,
+    var(--vf-chrome);
+}
+
+.vf-app-brand {
+  display: grid;
+  place-items: center;
+  min-height: 24px;
+  color: inherit;
+}
+
+.vf-app-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.vf-app-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 9px 12px;
+  border-radius: 4px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.vf-app-nav a:hover {
+  background: var(--vf-hover);
+}
+
+.vf-app-nav a[aria-current='page'] {
+  background: var(--vf-accent);
+  color: var(--vf-on-accent);
+}
+
+.vf-app-account {
+  margin-block-start: auto;
+}
+
+.vf-app-logout {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--vf-control-stroke);
+  border-radius: var(--vf-radius);
+  background: var(--vf-chrome);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.vf-app-logout:hover:not(:disabled) {
+  background: var(--vf-hover);
+}
+.vf-app-logout:disabled {
+  cursor: wait;
+}
+
+.vf-app-logout-error {
+  margin: -32px 0 0;
+  padding: 8px;
+  border-radius: var(--vf-radius);
+  background: var(--vf-chrome);
+  color: var(--vf-error);
+}
+
+.vf-app-main {
+  min-width: 0;
+}
+.vf-app-main:focus,
+.vf-auth h1:focus {
+  outline: none;
+}
+
+.vf-app-not-found {
+  padding: 40px clamp(18px, 4vw, 48px);
+}
+.vf-app-not-found a {
+  color: inherit;
+}
+
+.vf-app-not-found h1,
+.vf-auth h1 {
+  margin: 0;
+  font: 400 clamp(36px, 6vw, 54px) / 0.95 var(--vf-display);
+  letter-spacing: -0.035em;
+}
+
+.vf-auth {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: clamp(16px, 5vw, 40px);
+  background:
+    linear-gradient(135deg, var(--vf-chrome), rgb(16 27 33 / 26%)),
+    url('./assets/fog-oil.jpg') 36% center / cover no-repeat,
+    var(--vf-chrome);
+}
+
+.vf-auth-panel {
+  width: min(100%, 410px);
+  padding: clamp(24px, 5vw, 42px);
+  border: 1px solid var(--vf-stroke);
+  border-radius: var(--vf-radius);
+  background: var(--vf-paper);
+}
+
+.vf-auth-panel .vf-app-wordmark {
+  margin-block-end: 28px;
+}
+.vf-auth-panel > p {
+  margin: 16px 0 0;
+  color: var(--vf-muted);
+}
+.vf-auth-panel > p[role='alert'] {
+  color: var(--vf-error);
+}
+.vf-auth-panel > .vf-auth-button {
+  margin-block-start: 16px;
+}
+
+.vf-auth-form {
+  display: grid;
+  gap: 8px;
+  margin-block-start: 28px;
+}
+
+.vf-auth-form input {
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--vf-control-stroke);
+  border-radius: var(--vf-radius);
+  background: var(--vf-input);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+
+.vf-auth-form input[aria-invalid='true'] {
+  border-color: var(--vf-error);
+}
+.vf-auth-error {
+  margin: 0;
+  color: var(--vf-error);
+}
+
+.vf-auth-button {
+  min-height: 44px;
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--vf-radius);
+  background: var(--vf-accent);
+  color: var(--vf-on-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vf-auth-form .vf-auth-button {
+  margin-block-start: 8px;
+}
+.vf-auth-button:hover:not(:disabled) {
+  border-color: currentColor;
+}
+.vf-auth-button:disabled {
+  cursor: wait;
+}
+
+@media (max-width: 680px) {
+  .vf-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .vf-app-chrome {
+    position: static;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 16px;
+    height: auto;
+    padding: 12px 16px;
+    overflow: visible;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--vf-stroke);
+    background: var(--vf-chrome);
+  }
+
+  .vf-app-brand {
+    grid-row: 1;
+    justify-items: start;
+  }
+  .vf-app-brand .vf-app-wordmark {
+    width: min(100%, 112px);
+  }
+  .vf-app-account {
+    grid-area: 1 / 2;
+    margin: 0;
+  }
+  .vf-app-nav {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-flow: row wrap;
+  }
+  .vf-app-nav a {
+    min-height: 44px;
+    padding-inline: 8px;
+  }
+  .vf-app-logout-error {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+}

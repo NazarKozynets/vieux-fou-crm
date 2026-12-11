@@ -1,0 +1,136 @@
+import {
+  type MouseEvent,
+  type ReactElement,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+
+const sections = [
+  { page: 'overview', path: '/overview', label: 'Огляд' },
+  { page: 'orders', path: '/orders', label: 'Замовлення' },
+  { page: 'catalog', path: '/catalog', label: 'Каталог' },
+] as const;
+
+export type WorkspacePages = Record<
+  (typeof sections)[number]['page'],
+  ReactElement
+>;
+
+function currentPath() {
+  return window.location.pathname.replace(/\/+$/, '') || '/overview';
+}
+
+export function Workspace({
+  pages,
+  loggingOut,
+  logoutFailed,
+  onLogout,
+}: {
+  pages: WorkspacePages;
+  loggingOut: boolean;
+  logoutFailed: boolean;
+  onLogout: () => void;
+}) {
+  const [path, setPath] = useState(currentPath);
+  const main = useRef<HTMLElement>(null);
+  const section = sections.find((item) => item.path === path);
+
+  useEffect(() => {
+    const updatePath = () => setPath(currentPath());
+    window.addEventListener('popstate', updatePath);
+    return () => window.removeEventListener('popstate', updatePath);
+  }, []);
+
+  useEffect(() => {
+    document.title = `${section?.label ?? 'Сторінку не знайдено'} | Vieux Fou CRM`;
+    main.current?.focus();
+    return () => {
+      document.title = 'Vieux Fou CRM';
+    };
+  }, [section]);
+
+  function navigate(event: MouseEvent<HTMLAnchorElement>, to: string) {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.shiftKey
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    if (
+      window.location.pathname !== to ||
+      window.location.search ||
+      window.location.hash
+    ) {
+      window.history.pushState(null, '', to);
+      setPath(to);
+    }
+    main.current?.focus();
+  }
+
+  return (
+    <div className="vf-workspace">
+      <a className="vf-app-skip" href="#vf-main">
+        До основного вмісту
+      </a>
+      <header className="vf-app-chrome">
+        <a
+          className="vf-app-brand"
+          href="/overview"
+          aria-label="Vieux Fou — огляд"
+          onClick={(event) => navigate(event, '/overview')}
+        >
+          <span className="vf-app-wordmark" aria-hidden="true" />
+        </a>
+        <nav className="vf-app-nav" aria-label="Розділи CRM">
+          {sections.map(({ path: to, label }) => (
+            <a
+              href={to}
+              key={to}
+              aria-current={path === to ? 'page' : undefined}
+              onClick={(event) => navigate(event, to)}
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
+        <div className="vf-app-account">
+          <button
+            className="vf-app-logout"
+            type="button"
+            disabled={loggingOut}
+            onClick={onLogout}
+          >
+            {loggingOut ? 'Виходимо…' : 'Вийти'}
+          </button>
+        </div>
+        {logoutFailed && (
+          <p className="vf-app-logout-error" role="alert">
+            Не вдалося вийти. Спробуйте ще раз.
+          </p>
+        )}
+      </header>
+      <main className="vf-app-main" id="vf-main" ref={main} tabIndex={-1}>
+        {section ? (
+          pages[section.page]
+        ) : (
+          <div className="vf-app-not-found">
+            <h1>Сторінку не знайдено</h1>
+            <a
+              href="/overview"
+              onClick={(event) => navigate(event, '/overview')}
+            >
+              Перейти до огляду
+            </a>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
