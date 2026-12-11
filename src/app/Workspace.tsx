@@ -7,6 +7,8 @@ import {
   useState,
 } from 'react';
 import { NotificationsPage } from '../features/notifications/NotificationsPage';
+import type { ReceiveReturn } from '../features/orders/orderModels';
+import { PendingOrderReturns } from '../features/orders/pendingReturns';
 import { useAdminRevision } from '../shared/api/adminRevisions';
 
 const sections = [
@@ -39,6 +41,7 @@ export function Workspace({
   onLogout: () => void;
 }) {
   const [path, setPath] = useState(currentPath);
+  const [pendingReturns] = useState(() => new Map<string, ReceiveReturn>());
   const ordersRevision = useAdminRevision('orders.changed');
   const main = useRef<HTMLElement>(null);
   const previousPath = useRef(path);
@@ -135,7 +138,9 @@ export function Workspace({
       <main className="vf-app-main" id="vf-main" ref={main} tabIndex={-1}>
         {page ? (
           page === 'notifications' ? <NotificationsPage /> : (
-            <Fragment key={page === 'overview' ? ordersRevision : page}>{pages[page]}</Fragment>
+            <PendingOrderReturns.Provider value={pendingReturns}>
+              <Fragment key={page === 'overview' ? ordersRevision : page}>{pages[page]}</Fragment>
+            </PendingOrderReturns.Provider>
           )
         ) : (
           <div className="vf-app-not-found">

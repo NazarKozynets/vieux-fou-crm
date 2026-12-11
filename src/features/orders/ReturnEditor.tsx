@@ -1,14 +1,26 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useContext, useEffect, useRef, useState, type FormEvent } from 'react';
 import { AdminApiError, adminFetch } from '../../shared/api/admin';
 import { useAdminRevision } from '../../shared/api/adminRevisions';
 import type { CatalogSnapshot } from '../catalog/catalog';
 import type { AdminOrderDetail, ReceiveReturn } from './orderModels';
+import { PendingOrderReturns } from './pendingReturns';
 
 type Counts = { sellable: string; unsellable: string };
 type Feedback = 'saved' | 'conflict' | 'unconfirmed' | 'invalid' | 'empty' | 'error';
 
 function lineKey(item: { productId: string; size: string }) {
   return JSON.stringify([item.productId, item.size]);
+}
+
+function restoredCounts(request: ReceiveReturn | undefined) {
+  const drafts: Record<string, Counts> = {};
+  for (const line of request?.items ?? []) {
+    const key = lineKey(line);
+    const counts = drafts[key] ?? { sellable: '', unsellable: '' };
+    counts[line.sellable ? 'sellable' : 'unsellable'] = String(line.quantity);
+    drafts[key] = counts;
+  }
+  return drafts;
 }
 
 export function ReturnEditor({ order, path, locked, onSavingChange, onSaved, onRefresh }: {
@@ -21,11 +33,12 @@ export function ReturnEditor({ order, path, locked, onSavingChange, onSaved, onR
 }) {
   const active = useRef<AbortController | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const [retry, setRetry] = useState<ReceiveReturn>();
+  const pending = useContext(PendingOrderReturns);
+  const [retry, setRetry] = useState(() => pending?.get(order.id));
   const [colors, setColors] = useState(new Map<string, string>());
-  const [drafts, setDrafts] = useState<Partial<Record<string, Counts>>>({});
+  const [drafts, setDrafts] = useState<Partial<Record<string, Counts>>>(() => restoredCounts(retry));
   const [saving, setSaving] = useState(false);
-  const [feedback, setFeedback] = useState<Feedback>();
+  const [feedback, setFeedback] = useState<Feedback | undefined>(() => retry ? 'unconfirmed' : undefined);
   const liveRevision = useAdminRevision('catalog.changed');
   const eligible = order.receipt.status === 'placed' && !order.paymentTestMode &&
     ['shipped', 'delivered', 'returned'].includes(order.fulfillmentStatus);
@@ -64,6 +77,12 @@ export function ReturnEditor({ order, path, locked, onSavingChange, onSaved, onR
     setFeedback(undefined);
   }
 
+  function remember(request?: ReceiveReturn) {
+    if (request) pending?.set(order.id, request);
+    else pending?.delete(order.id);
+    setRetry(request);
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canSubmit || active.current) return;
@@ -92,7 +111,7 @@ export function ReturnEditor({ order, path, locked, onSavingChange, onSaved, onR
 
     const request = new AbortController();
     active.current = request;
-    setRetry(payload);
+    remember(payload);
     setSaving(true);
     setFeedback(undefined);
     onSavingChange(true);
@@ -106,7 +125,7 @@ export function ReturnEditor({ order, path, locked, onSavingChange, onSaved, onR
       });
       if (!request.signal.aborted) {
         if (form.contains(document.activeElement)) heading.current?.focus();
-        setRetry(undefined);
+        remember();
         setDrafts({});
         setFeedback('saved');
         onSaved(saved);
@@ -115,7 +134,7 @@ export function ReturnEditor({ order, path, locked, onSavingChange, onSaved, onR
       if (request.signal.aborted) return;
 
       if (problem instanceof AdminApiError && problem.status < 500 && ![408, 429].includes(problem.status)) {
-        setRetry(undefined);
+        remember();
         setFeedback(problem.status === 409 ? 'conflict' : 'error');
       } else {
         setFeedback('unconfirmed');

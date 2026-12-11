@@ -6,6 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { AdminRevisions, initialAdminRevisions } from '../../shared/api/adminRevisions';
 import { OrderDetailDialog } from './OrderDetailDialog';
 import type { AdminOrderDetail, ReceiveReturn } from './orderModels';
+import { PendingOrderReturns } from './pendingReturns';
 
 const createdAt = '2026-01-10T13:00:00Z';
 const original: AdminOrderDetail = {
@@ -28,7 +29,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('keeps return and tracking drafts on live refresh and replays the exact return when the response is lost', async () => {
+it('keeps live drafts and replays a response lost after commit even after reopening the order', async () => {
   Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
     configurable: true,
     value(this: HTMLDialogElement) { this.open = true; },
@@ -50,9 +51,12 @@ it('keeps return and tracking drafts on live refresh and replays the exact retur
   }));
 
   const user = userEvent.setup();
-  const dialog = (revision: number) => (
+  const pending = new Map<string, ReceiveReturn>();
+  const dialog = (revision: number, open = true) => (
     <AdminRevisions.Provider value={{ ...initialAdminRevisions, 'orders.changed': revision }}>
-      <OrderDetailDialog order={original} onDismiss={() => {}} onRefresh={() => {}} />
+      <PendingOrderReturns.Provider value={pending}>
+        {open && <OrderDetailDialog order={original} onDismiss={() => {}} onRefresh={() => {}} />}
+      </PendingOrderReturns.Provider>
     </AdminRevisions.Provider>
   );
   const { rerender } = render(dialog(0));
@@ -76,7 +80,14 @@ it('keeps return and tracking drafts on live refresh and replays the exact retur
   await user.click(screen.getByRole('button', { name: 'Підтвердити приймання' }));
   await white.findByText('Прийнято 2, з них придатних 1. Ще можна прийняти 0.');
   await screen.findByText('Результат приймання не підтверджено. Повторіть той самий запит.');
-  await user.click(screen.getByRole('button', { name: 'Повторити приймання' }));
+  expect(tracking.value).toBe('SYN-MY-DRAFT');
+  rerender(dialog(1, false));
+  rerender(dialog(1));
+
+  const restored = within(await screen.findByRole('group', { name: 'Футболка біла · M' }));
+  expect(restored.getByLabelText<HTMLInputElement>('Придатні').value).toBe('1');
+  expect(restored.getByLabelText<HTMLInputElement>('Непридатні').value).toBe('1');
+  await user.click(await screen.findByRole('button', { name: 'Повторити приймання' }));
   await screen.findByText('Повернення прийнято.');
   expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Приймання повернення' }));
   expect(writes[0]?.items).toEqual([
@@ -85,5 +96,5 @@ it('keeps return and tracking drafts on live refresh and replays the exact retur
   ]);
   expect(writes[0]?.requestId).toMatch(/^[a-f0-9-]{36}$/u);
   expect(writes[1]).toEqual(writes[0]);
-  expect(tracking.value).toBe('SYN-MY-DRAFT');
+  expect(pending.size).toBe(0);
 });
