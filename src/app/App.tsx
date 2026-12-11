@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AdminApiError,
   adminFetch,
@@ -6,6 +6,8 @@ import {
 } from '../shared/api/admin';
 import { LoginForm } from './LoginForm';
 import { type WorkspacePages, Workspace } from './Workspace';
+import { useAdminRealtime } from './useAdminRealtime';
+import { AdminRevisions } from '../shared/api/adminRevisions';
 
 type SessionState =
   'checking' | 'check-error' | 'signed-out' | 'restored' | 'signed-in';
@@ -17,6 +19,17 @@ export function App({ pages }: { pages: WorkspacePages }) {
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutFailed, setLogoutFailed] = useState(false);
   const logoutRequest = useRef<AbortController | null>(null);
+  const authenticated = session === 'restored' || session === 'signed-in';
+
+  const expireSession = useCallback(() => {
+    logoutRequest.current?.abort();
+    logoutRequest.current = null;
+    setLoggingOut(false);
+    setLogoutFailed(false);
+    setExpired(true);
+    setSession('signed-out');
+  }, []);
+  const revisions = useAdminRealtime(authenticated && !loggingOut, expireSession);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -49,21 +62,14 @@ export function App({ pages }: { pages: WorkspacePages }) {
   }, [checkAttempt]);
 
   useEffect(() => {
-    const unsubscribe = onAdminUnauthorized(() => {
-      logoutRequest.current?.abort();
-      logoutRequest.current = null;
-      setLoggingOut(false);
-      setLogoutFailed(false);
-      setExpired(true);
-      setSession('signed-out');
-    });
+    const unsubscribe = onAdminUnauthorized(expireSession);
 
     return () => {
       unsubscribe();
       logoutRequest.current?.abort();
       logoutRequest.current = null;
     };
-  }, []);
+  }, [expireSession]);
 
   async function logout() {
     if (logoutRequest.current) {
@@ -99,15 +105,17 @@ export function App({ pages }: { pages: WorkspacePages }) {
     }
   }
 
-  if (session === 'restored' || session === 'signed-in') {
+  if (authenticated) {
     return (
-      <Workspace
-        pages={pages}
-        focusOnEntry={session === 'signed-in'}
-        loggingOut={loggingOut}
-        logoutFailed={logoutFailed}
-        onLogout={logout}
-      />
+      <AdminRevisions.Provider value={revisions}>
+        <Workspace
+          pages={pages}
+          focusOnEntry={session === 'signed-in'}
+          loggingOut={loggingOut}
+          logoutFailed={logoutFailed}
+          onLogout={logout}
+        />
+      </AdminRevisions.Provider>
     );
   }
 

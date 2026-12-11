@@ -1,19 +1,23 @@
 import {
+  Fragment,
   type MouseEvent,
   type ReactElement,
   useEffect,
   useRef,
   useState,
 } from 'react';
+import { NotificationsPage } from '../features/notifications/NotificationsPage';
+import { useAdminRevision } from '../shared/api/adminRevisions';
 
 const sections = [
   { page: 'overview', path: '/overview', label: 'Огляд' },
   { page: 'orders', path: '/orders', label: 'Замовлення' },
   { page: 'catalog', path: '/catalog', label: 'Каталог' },
+  { page: 'notifications', path: '/notifications', label: 'Сповіщення' },
 ] as const;
 
 export type WorkspacePages = Record<
-  (typeof sections)[number]['page'],
+  Exclude<(typeof sections)[number]['page'], 'notifications'>,
   ReactElement
 >;
 
@@ -35,6 +39,7 @@ export function Workspace({
   onLogout: () => void;
 }) {
   const [path, setPath] = useState(currentPath);
+  const ordersRevision = useAdminRevision('orders.changed');
   const main = useRef<HTMLElement>(null);
   const previousPath = useRef(path);
   const section = sections.find((item) => item.path === path);
@@ -83,6 +88,8 @@ export function Workspace({
     main.current?.focus();
   }
 
+  const page = section?.page;
+
   return (
     <div className="vf-workspace">
       <a className="vf-app-skip" href="#vf-main">
@@ -126,8 +133,10 @@ export function Workspace({
         )}
       </header>
       <main className="vf-app-main" id="vf-main" ref={main} tabIndex={-1}>
-        {section ? (
-          pages[section.page]
+        {page ? (
+          page === 'notifications' ? <NotificationsPage /> : (
+            <Fragment key={page === 'overview' ? ordersRevision : page}>{pages[page]}</Fragment>
+          )
         ) : (
           <div className="vf-app-not-found">
             <h1>Сторінку не знайдено</h1>

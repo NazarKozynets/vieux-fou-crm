@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adminFetch } from '../shared/api/admin';
 import { App } from './App';
 
@@ -20,8 +20,27 @@ function authenticated() {
   return Response.json({ authenticated: true });
 }
 
+const sockets: TestSocket[] = [];
+
+class TestSocket {
+  onopen?: () => void;
+  onclose?: () => void;
+  onmessage?: (message: { data: string }) => void;
+  close = vi.fn();
+
+  constructor(readonly url: URL) {
+    sockets.push(this);
+  }
+}
+
+beforeEach(() => {
+  sockets.length = 0;
+  vi.stubGlobal('WebSocket', TestSocket);
+});
+
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   window.history.replaceState(null, '', '/');
 });
 
@@ -180,5 +199,49 @@ describe('CRM session and navigation', () => {
     expect(signal?.aborted).toBe(false);
     unmount();
     expect(signal?.aborted).toBe(true);
+  });
+
+  it('refreshes notification history after a reconnect and closes the shared socket on logout', async () => {
+    let received = false;
+    const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'DELETE') return response(204);
+      if (input === '/api/admin/auth/session') return authenticated();
+      if (input === '/api/admin/notifications/saved/read' && init?.method === 'PATCH') {
+        received = false;
+        return response(204);
+      }
+      const items = received ? [{
+        id: 'saved', kind: 'order.created', title: 'Збережена подія', message: 'Тестове замовлення',
+        createdAt: '2026-01-10T12:00:00Z', readAt: null,
+      }] : [];
+      return Response.json({ items, total: items.length, page: 1, pageSize: 20, unreadCount: items.length });
+    });
+    vi.stubGlobal('fetch', fetch);
+    const user = userEvent.setup();
+    render(<App pages={pages} />);
+
+    await user.click(await screen.findByRole('link', { name: 'Сповіщення' }));
+    await screen.findByText('Сповіщень поки немає.');
+    await waitFor(() => expect(sockets).toHaveLength(1));
+    expect(sockets[0]?.url.pathname).toBe('/api/admin/realtime');
+    act(() => sockets[0]?.onopen?.());
+    await user.selectOptions(screen.getByLabelText('Стан'), 'unread');
+    await screen.findByText('Сповіщень за цими умовами немає.');
+    expect(sockets).toHaveLength(1);
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringContaining('read=unread'), expect.anything(),
+    );
+
+    act(() => sockets[0]?.onclose?.());
+    received = true;
+    await waitFor(() => expect(sockets).toHaveLength(2), { timeout: 3000 });
+    act(() => sockets[1]?.onopen?.());
+    await screen.findByRole('heading', { name: 'Збережена подія' });
+    await user.click(screen.getByRole('button', { name: 'Позначити прочитаним' }));
+    await screen.findByText('Непрочитані: 0');
+
+    await user.click(screen.getByRole('button', { name: 'Вийти' }));
+    await screen.findByRole('heading', { name: 'Вхід до CRM' });
+    expect(sockets[1]?.close).toHaveBeenCalledTimes(1);
   });
 });
