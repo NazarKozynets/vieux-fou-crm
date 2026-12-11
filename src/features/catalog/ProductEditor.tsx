@@ -8,11 +8,14 @@ import {
   sizes,
   slugPattern,
   type AdminProduct,
+  type CatalogModel,
   type ProductInput,
 } from './catalog';
 
 interface Props {
   product?: AdminProduct;
+  modelId?: string;
+  models: CatalogModel[];
   onCancel: () => void;
   onSaved: (product: AdminProduct) => void;
 }
@@ -27,7 +30,7 @@ function saveError(error: unknown): string {
       case 403:
         return 'Сервер відхилив доступ до редагування.';
       case 404:
-        return 'Товар не знайдено.';
+        return 'Модель або колір не знайдено. Перевірте вибрану модель.';
       case 409:
         return 'Товар із таким URL-ідентифікатором уже існує.';
       case 413:
@@ -39,11 +42,12 @@ function saveError(error: unknown): string {
   return 'Не вдалося зберегти товар. Спробуйте ще раз.';
 }
 
-export function ProductEditor({ product, onCancel, onSaved }: Props) {
+export function ProductEditor({ product, modelId, models, onCancel, onSaved }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   const pending = useRef<AbortController | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [selectedModel, setSelectedModel] = useState(modelId ?? product?.modelId ?? '');
 
   useEffect(() => {
     title.current?.focus();
@@ -75,6 +79,7 @@ export function ProductEditor({ product, onCancel, onSaved }: Props) {
       sizes: sizes.filter((size) => data.getAll('sizes').includes(size)),
       tag: text('tag') || undefined,
       active: data.has('active'),
+      modelId: selectedModel && selectedModel !== product?.modelId ? selectedModel : undefined,
     };
 
     if (
@@ -135,9 +140,21 @@ export function ProductEditor({ product, onCancel, onSaved }: Props) {
       onSubmit={submit}
     >
       <h2 id="vf-catalog-editor-title" tabIndex={-1} ref={title}>
-        {product ? 'Редагування товару' : 'Новий товар'}
+        {product ? 'Редагування кольору' : 'Новий колір'}
       </h2>
       <fieldset disabled={saving} className="vf-catalog-fields">
+        <label className="vf-catalog-full">
+          Модель
+          <select name="modelId" value={selectedModel} onChange={(event) => setSelectedModel(event.target.value)}>
+            {!product?.modelId && (
+              <option value="">{product ? 'Поточна модель' : 'Створити окрему модель'}</option>
+            )}
+            {selectedModel && !models.some((model) => model.id === selectedModel) && (
+              <option value={selectedModel}>{product?.modelName ?? 'Вибрана модель'}</option>
+            )}
+            {models.map((model) => <option value={model.id} key={model.id}>{model.name}</option>)}
+          </select>
+        </label>
         <label>
           Назва
           <input

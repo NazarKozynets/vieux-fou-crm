@@ -7,6 +7,7 @@ export const categories = {
 };
 
 export const sizes = ['XS', 'S', 'M', 'L', 'XL'] as const;
+export type Size = (typeof sizes)[number];
 export const slugPattern = '[a-z0-9]+(?:-[a-z0-9]+)*';
 export const colorPattern = '#[0-9a-fA-F]{6}';
 export const maxPrice = 1_000_000;
@@ -25,11 +26,31 @@ export interface ProductInput {
   description: string;
   composition: string;
   fit: string;
-  sizes: (typeof sizes)[number][];
+  sizes: Size[];
   tag?: string;
   active: boolean;
+  modelId?: string;
 }
 
 export interface AdminProduct extends ProductInput {
   id: string;
+  modelName?: string;
+  measurements?: SizeMeasurement[];
+}
+
+export interface SizeMeasurement {
+  size: Size;
+  widthCm: number;
+  lengthCm: number;
+}
+
+export interface CatalogModel {
+  id: string;
+  name: string;
+  measurements: SizeMeasurement[];
+}
+
+export interface CatalogSnapshot {
+  items: AdminProduct[];
+  models?: CatalogModel[];
 }
