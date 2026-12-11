@@ -84,3 +84,37 @@ it('groups colors, saves shared measurements and preserves a count through live 
   await screen.findByText('Залишок M збережено.');
   expect(writes.at(-1)).toEqual({ physical: 2, expectedVersion: 2 });
 });
+
+it('saves an edited price while keeping a concurrent change to photos and visibility', async () => {
+  const original = catalog.items[0];
+  let latest = original;
+  const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === '/api/admin/catalog/vf-tee-02' && init?.method === 'PATCH') {
+      return Response.json({ ...latest, ...JSON.parse(String(init.body)) });
+    }
+    return Response.json({ ...catalog, items: [latest, catalog.items[1]] });
+  });
+  vi.stubGlobal('fetch', fetch);
+  const user = userEvent.setup();
+  const page = (revision: number) => (
+    <AdminRevisions.Provider value={{ ...initialAdminRevisions, 'catalog.changed': revision }}>
+      <CatalogPage />
+    </AdminRevisions.Provider>
+  );
+  const { rerender } = render(page(0));
+  await user.click(await screen.findByRole('button', { name: 'Спільна модель' }));
+  await user.click(screen.getByRole('button', { name: 'Редагувати колір Білий' }));
+  const price = screen.getByLabelText<HTMLInputElement>('Ціна, ₴');
+  await user.clear(price);
+  await user.type(price, '1000');
+
+  latest = { ...original, active: false, images: ['/images/new-photo.webp'] };
+  rerender(page(1));
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+  await user.click(screen.getByRole('button', { name: 'Зберегти товар' }));
+  await screen.findByText('Колір «Білий» збережено.');
+  const patch = fetch.mock.calls.find(([path]) => path === '/api/admin/catalog/vf-tee-02');
+  expect(JSON.parse(String(patch?.[1]?.body))).toMatchObject({
+    price: 1000, active: false, images: ['/images/new-photo.webp'],
+  });
+});

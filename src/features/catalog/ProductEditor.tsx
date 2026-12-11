@@ -14,10 +14,30 @@ import {
 
 interface Props {
   product?: AdminProduct;
+  latest?: AdminProduct;
   modelId?: string;
   models: CatalogModel[];
   onCancel: () => void;
   onSaved: (product: AdminProduct) => void;
+}
+
+function mergeUnchanged(draft: ProductInput, initial: AdminProduct, latest: AdminProduct) {
+  const baseline = {
+    ...initial,
+    images: initial.images?.length ? initial.images : undefined,
+    sizes: sizes.filter((size) => initial.sizes.includes(size)),
+  };
+  const input = { ...draft };
+
+  function keepLatest<Field extends keyof ProductInput>(field: Field) {
+    // Omitting modelId preserves the association on the server, including a concurrent change.
+    if (field !== 'modelId' && JSON.stringify(draft[field]) === JSON.stringify(baseline[field])) {
+      input[field] = latest[field];
+    }
+  }
+
+  (Object.keys(draft) as Array<keyof ProductInput>).forEach(keepLatest);
+  return input;
 }
 
 function saveError(error: unknown): string {
@@ -42,7 +62,7 @@ function saveError(error: unknown): string {
   return 'Не вдалося зберегти товар. Спробуйте ще раз.';
 }
 
-export function ProductEditor({ product, modelId, models, onCancel, onSaved }: Props) {
+export function ProductEditor({ product, latest, modelId, models, onCancel, onSaved }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   const pending = useRef<AbortController | null>(null);
   const [saving, setSaving] = useState(false);
@@ -64,7 +84,7 @@ export function ProductEditor({ product, modelId, models, onCancel, onSaved }: P
       .split(/\r?\n/)
       .map((path) => path.trim())
       .filter(Boolean);
-    const input: ProductInput = {
+    const draft: ProductInput = {
       name: text('name'),
       slug: text('slug'),
       category: text('category') as ProductInput['category'],
@@ -81,6 +101,8 @@ export function ProductEditor({ product, modelId, models, onCancel, onSaved }: P
       active: data.has('active'),
       modelId: selectedModel && selectedModel !== product?.modelId ? selectedModel : undefined,
     };
+    const input = product && latest ? mergeUnchanged(draft, product, latest) : draft;
+    const gallery = input.images ?? [];
 
     if (
       [
@@ -99,14 +121,14 @@ export function ProductEditor({ product, modelId, models, onCancel, onSaved }: P
       return;
     }
     if (
-      [input.image, ...images].some(
+      [input.image, ...gallery].some(
         (path) => path.length > 240 || !imagePath.test(path),
       )
     ) {
       setError('Вкажіть коректні шляхи до зображень у /images/.');
       return;
     }
-    if (images.length > 8 || new Set(images).size !== images.length) {
+    if (gallery.length > 8 || new Set(gallery).size !== gallery.length) {
       setError('Додайте до восьми різних зображень у галерею.');
       return;
     }

@@ -156,6 +156,7 @@ export function CatalogPage() {
       )}
       {editor?.kind === 'product' && (
         <ProductEditor product={editor.product} modelId={editor.modelId} models={models}
+          latest={snapshot?.items.find(({ id }) => id === editor.product?.id)}
           onCancel={() => {
             setEditor(undefined);
             if (!active) heading.current?.focus();
