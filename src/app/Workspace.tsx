@@ -23,17 +23,20 @@ function currentPath() {
 
 export function Workspace({
   pages,
+  focusOnEntry,
   loggingOut,
   logoutFailed,
   onLogout,
 }: {
   pages: WorkspacePages;
+  focusOnEntry: boolean;
   loggingOut: boolean;
   logoutFailed: boolean;
   onLogout: () => void;
 }) {
   const [path, setPath] = useState(currentPath);
   const main = useRef<HTMLElement>(null);
+  const previousPath = useRef(path);
   const section = sections.find((item) => item.path === path);
 
   useEffect(() => {
@@ -44,11 +47,14 @@ export function Workspace({
 
   useEffect(() => {
     document.title = `${section?.label ?? 'Сторінку не знайдено'} | Vieux Fou CRM`;
-    main.current?.focus();
+    if (focusOnEntry || previousPath.current !== path) {
+      main.current?.focus();
+    }
+    previousPath.current = path;
     return () => {
       document.title = 'Vieux Fou CRM';
     };
-  }, [section]);
+  }, [focusOnEntry, path, section]);
 
   function navigate(event: MouseEvent<HTMLAnchorElement>, to: string) {
     if (
@@ -69,7 +75,10 @@ export function Workspace({
       window.location.hash
     ) {
       window.history.pushState(null, '', to);
-      setPath(to);
+      if (to !== path) {
+        setPath(to);
+        return;
+      }
     }
     main.current?.focus();
   }

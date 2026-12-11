@@ -7,7 +7,8 @@ import {
 import { LoginForm } from './LoginForm';
 import { type WorkspacePages, Workspace } from './Workspace';
 
-type SessionState = 'checking' | 'check-error' | 'signed-out' | 'signed-in';
+type SessionState =
+  'checking' | 'check-error' | 'signed-out' | 'restored' | 'signed-in';
 
 export function App({ pages }: { pages: WorkspacePages }) {
   const [session, setSession] = useState<SessionState>('checking');
@@ -30,7 +31,7 @@ export function App({ pages }: { pages: WorkspacePages }) {
         );
         if (!controller.signal.aborted) {
           setSession(
-            result?.authenticated === true ? 'signed-in' : 'check-error',
+            result?.authenticated === true ? 'restored' : 'check-error',
           );
         }
       } catch (error) {
@@ -98,10 +99,11 @@ export function App({ pages }: { pages: WorkspacePages }) {
     }
   }
 
-  if (session === 'signed-in') {
+  if (session === 'restored' || session === 'signed-in') {
     return (
       <Workspace
         pages={pages}
+        focusOnEntry={session === 'signed-in'}
         loggingOut={loggingOut}
         logoutFailed={logoutFailed}
         onLogout={logout}

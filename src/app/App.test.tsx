@@ -26,6 +26,19 @@ afterEach(() => {
 });
 
 describe('CRM session and navigation', () => {
+  it('keeps the skip link first in the tab order after restoring a session', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(authenticated()));
+    const user = userEvent.setup();
+    render(<App pages={pages} />);
+
+    await screen.findByRole('heading', { name: 'Огляд' });
+    await user.tab();
+
+    expect(document.activeElement).toBe(
+      screen.getByRole('link', { name: 'До основного вмісту' }),
+    );
+  });
+
   it('opens the requested page after login and stays on it after signing out', async () => {
     window.history.replaceState(null, '', '/orders');
     const fetch = vi
@@ -46,6 +59,7 @@ describe('CRM session and navigation', () => {
     expect(
       await screen.findByRole('heading', { name: 'Замовлення' }),
     ).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole('main'));
     expect(fetch).toHaveBeenNthCalledWith(
       2,
       '/api/admin/auth/login',
