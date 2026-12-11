@@ -68,11 +68,12 @@ function Metrics({ metrics }: { metrics: OverviewMetrics }) {
   const money = new Intl.NumberFormat('uk-UA', {
     style: 'currency',
     currency: metrics.currency,
+    currencyDisplay: 'narrowSymbol',
     maximumFractionDigits: 2,
     minimumFractionDigits: 0,
   });
   const values = [
-    ['Усі замовлення', counts.format(metrics.orderCount)],
+    ['Реальні замовлення', counts.format(metrics.orderCount)],
     ['Оплачені замовлення', counts.format(metrics.paidOrderCount)],
     ['Сума підтверджених оплат', money.format(metrics.paidTotal)],
     ['До відправлення', counts.format(metrics.toShipCount)],
@@ -80,7 +81,7 @@ function Metrics({ metrics }: { metrics: OverviewMetrics }) {
 
   return (
     <>
-      {metrics.orderCount === 0 && <p role="status">Замовлень поки немає.</p>}
+      {metrics.orderCount === 0 && <p role="status">Реальних замовлень поки немає.</p>}
       <dl className="vf-overview-metrics">
         {values.map(([label, value]) => (
           <div key={label}>
