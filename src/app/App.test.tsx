@@ -245,4 +245,30 @@ describe('CRM session and navigation', () => {
     await screen.findByRole('heading', { name: 'Вхід до CRM' });
     expect(sockets[1]?.close).toHaveBeenCalledTimes(1);
   });
+
+  it('restores focus if marking the last item on a page triggers a failed page change', async () => {
+    let marked = false;
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === '/api/admin/auth/session') return authenticated();
+      if (init?.method === 'PATCH') {
+        marked = true;
+        return response(204);
+      }
+      const page = Number(new URL(url, 'http://crm.test').searchParams.get('page'));
+      if (marked && page === 1) return response(503);
+      const items = marked ? [] : [{
+        id: 'notice', kind: 'order.created', title: 'Подія', message: 'Тест',
+        createdAt: '2026-01-10T12:00:00Z', readAt: null,
+      }];
+      return Response.json({ items, total: marked ? 20 : 21, page, pageSize: 20, unreadCount: items.length });
+    }));
+    const user = userEvent.setup();
+    render(<App pages={pages} />);
+    await user.click(await screen.findByRole('link', { name: 'Сповіщення' }));
+    await user.click(await screen.findByRole('button', { name: 'Наступна' }));
+    await screen.findByText('Сторінка 2 з 2');
+    await user.click(await screen.findByRole('button', { name: 'Позначити прочитаним' }));
+    await screen.findByText('Не вдалося завантажити сповіщення.');
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Сповіщення' }));
+  });
 });

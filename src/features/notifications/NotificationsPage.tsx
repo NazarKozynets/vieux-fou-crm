@@ -101,7 +101,7 @@ export function NotificationsPage() {
       if (document.activeElement === document.body) heading.current?.focus();
       markTrigger.current = null;
     }
-  }, [snapshot]);
+  }, [path, snapshot]);
 
   async function markRead(id: string, button: HTMLButtonElement) {
     if (write.current) return;
