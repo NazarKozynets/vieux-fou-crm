@@ -1,0 +1,334 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { adminFetch } from '../../shared/api/admin';
+import { OrderDetailDialog } from './OrderDetailDialog';
+import { PaymentBadge } from './PaymentBadge';
+import {
+  fulfillmentLabels,
+  formatMoney,
+  type AdminOrderPage,
+  type AdminOrderSummary,
+  type FulfillmentStatus,
+  type PaymentFilter,
+} from './orderModels';
+import './orders.css';
+
+const pageSize = 20;
+const maxPage = 10_000;
+
+interface Filters {
+  status: '' | FulfillmentStatus;
+  payment: PaymentFilter;
+}
+
+const shortcuts: Array<Filters & { label: string }> = [
+  { label: 'Усі', status: '', payment: '' },
+  { label: 'Оплачені', status: '', payment: 'paid' },
+  { label: 'До відправлення', status: 'ready', payment: '' },
+];
+
+interface PageRequest {
+  path: string;
+  attempt: number;
+}
+
+interface ListResult {
+  success?: PageRequest & { data: AdminOrderPage };
+  error?: PageRequest;
+}
+
+export function OrdersPage() {
+  const title = useRef<HTMLHeadingElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [search, setSearch] = useState('');
+  const [filters, setFilters] = useState<Filters>({ status: '', payment: '' });
+  const [page, setPage] = useState(1);
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<ListResult>({});
+  const [selected, setSelected] = useState<AdminOrderSummary>();
+
+  const q = search.trim();
+  const params = new URLSearchParams({ pageSize: String(pageSize) });
+  if (q) params.set('q', q);
+  if (filters.status) params.set('status', filters.status);
+  if (filters.payment) params.set('payment', filters.payment);
+  const filterPath = '/orders?' + params.toString() + '&page=';
+  const path = filterPath + page;
+
+  useEffect(() => {
+    const request = new AbortController();
+    const timer = window.setTimeout(
+      () => {
+        void adminFetch<AdminOrderPage>(path, { signal: request.signal }).then(
+          (data) => {
+            if (request.signal.aborted) return;
+
+            const lastPage = Math.max(1, Math.ceil(data.total / data.pageSize));
+            if (page > lastPage) {
+              setPage(lastPage);
+              return;
+            }
+
+            setResult({ success: { path, attempt, data } });
+          },
+          () => {
+            if (!request.signal.aborted) {
+              setResult((previous) => ({ ...previous, error: { path, attempt } }));
+            }
+          },
+        );
+      },
+      q ? 250 : 0,
+    );
+
+    return () => {
+      window.clearTimeout(timer);
+      request.abort();
+    };
+  }, [q, path, page, attempt]);
+
+  const { success, error } = result;
+  const failed = error?.path === path && error.attempt === attempt;
+  const current =
+    !failed && success?.path === path && success.attempt === attempt ? success.data : undefined;
+  const pending = !current && !failed;
+  const previous = success?.path.startsWith(filterPath) ? success.data : undefined;
+  const stalePage = pending && success?.path === path ? previous : undefined;
+  const data = current ?? stalePage;
+  const pages = previous ? Math.min(maxPage, Math.ceil(previous.total / previous.pageSize)) : 0;
+
+  useLayoutEffect(() => {
+    if (selected || !trigger.current) return;
+
+    // A refreshed filter can remove the row after the dialog hands focus back.
+    if (!trigger.current.isConnected) {
+      if (document.activeElement === document.body) title.current?.focus();
+      trigger.current = null;
+    } else if (!pending) {
+      trigger.current = null;
+    }
+  }, [pending, data, selected]);
+
+  function selectFilters(next: Filters) {
+    setFilters({ status: next.status, payment: next.payment });
+    setPage(1);
+  }
+
+  function refresh() {
+    setAttempt((previousAttempt) => previousAttempt + 1);
+  }
+
+  function dismissDetail() {
+    setSelected(undefined);
+    if (trigger.current?.isConnected) {
+      trigger.current.focus();
+    } else {
+      title.current?.focus();
+    }
+  }
+
+  return (
+    <section className="vf-orders-page" aria-labelledby="vf-orders-title">
+      <h1 id="vf-orders-title" tabIndex={-1} ref={title}>
+        Замовлення
+      </h1>
+
+      <label className="vf-orders-search">
+        <input
+          type="search"
+          aria-label="Пошук замовлення"
+          placeholder="Пошук замовлення"
+          autoComplete="off"
+          maxLength={100}
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            if (event.target.value.trim() !== q) setPage(1);
+          }}
+        />
+      </label>
+
+      <div className="vf-orders-filters" role="group" aria-label="Фільтри замовлень">
+        {shortcuts.map((choice) => (
+          <button
+            key={choice.label}
+            type="button"
+            aria-pressed={choice.status === filters.status && choice.payment === filters.payment}
+            onClick={() => selectFilters(choice)}
+          >
+            {choice.label}
+          </button>
+        ))}
+
+        <details className="vf-orders-more-filters">
+          <summary>Фільтри</summary>
+          <div>
+            <label>
+              Статус
+              <select
+                value={filters.status}
+                onChange={(event) =>
+                  selectFilters({ ...filters, status: event.target.value as Filters['status'] })
+                }
+              >
+                <option value="">Усі статуси</option>
+                {Object.entries(fulfillmentLabels).map(([status, label]) => (
+                  <option key={status} value={status}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Оплата
+              <select
+                value={filters.payment}
+                onChange={(event) =>
+                  selectFilters({ ...filters, payment: event.target.value as PaymentFilter })
+                }
+              >
+                <option value="">Усі платежі</option>
+                <option value="paid">Оплачено</option>
+                <option value="unpaid">Не оплачено</option>
+              </select>
+            </label>
+          </div>
+        </details>
+      </div>
+
+      <div className="vf-orders-results">
+        {pending && <p role="status">Завантажуємо замовлення…</p>}
+        {failed && (
+          <div className="vf-orders-feedback">
+            <p role="alert">Не вдалося завантажити замовлення.</p>
+            <button type="button" onClick={refresh}>
+              Спробувати ще раз
+            </button>
+          </div>
+        )}
+        {current && current.items.length === 0 && (
+          <p role="status">
+            {q || filters.payment || filters.status
+              ? 'Замовлень не знайдено.'
+              : 'Замовлень поки немає.'}
+          </p>
+        )}
+        {/* Mobile CSS changes the display of table rows and cells. Keep the accessibility table roles explicit. */}
+        {/* eslint-disable jsx-a11y/no-redundant-roles, jsx-a11y/no-interactive-element-to-noninteractive-role */}
+        {data && data.items.length > 0 && (
+          <table aria-label="Список замовлень" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">
+                  Номер
+                </th>
+                <th scope="col" role="columnheader">
+                  Покупець
+                </th>
+                <th scope="col" role="columnheader">
+                  Оплата
+                </th>
+                <th scope="col" role="columnheader">
+                  Статус
+                </th>
+                <th scope="col" role="columnheader">
+                  Сума
+                </th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {data.items.map((order) => (
+                <tr key={order.id} role="row">
+                  <td className="vf-orders-number" role="cell">
+                    <button
+                      type="button"
+                      aria-label={'Відкрити замовлення ' + order.number}
+                      aria-haspopup="dialog"
+                      onClick={(event) => {
+                        trigger.current = event.currentTarget;
+                        setSelected(order);
+                      }}
+                    >
+                      {order.number}
+                    </button>
+                  </td>
+                  <td role="cell">{order.customerName}</td>
+                  <td role="cell">
+                    <PaymentBadge {...order} />
+                  </td>
+                  <td role="cell">
+                    {fulfillmentLabels[order.fulfillmentStatus] ?? 'Невідомий статус'}
+                  </td>
+                  <td className="vf-orders-amount" role="cell">
+                    {formatMoney(order.total)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+
+        {/* eslint-enable jsx-a11y/no-redundant-roles, jsx-a11y/no-interactive-element-to-noninteractive-role */}
+        {previous && pages > 0 && (
+          <Pagination
+            page={page}
+            pages={pages}
+            total={previous.total}
+            pending={pending}
+            onChange={setPage}
+          />
+        )}
+      </div>
+
+      {selected && (
+        <OrderDetailDialog order={selected} onDismiss={dismissDetail} onRefresh={refresh} />
+      )}
+    </section>
+  );
+}
+
+function Pagination({
+  page,
+  pages,
+  total,
+  pending,
+  onChange,
+}: {
+  page: number;
+  pages: number;
+  total: number;
+  pending: boolean;
+  onChange: (page: number) => void;
+}) {
+  const previousDisabled = pending || page <= 1;
+  const nextDisabled = pending || page >= pages;
+
+  return (
+    <nav className="vf-orders-pagination" aria-label="Сторінки замовлень">
+      <p role="status">
+        Сторінка {page} з {pages} · Усього {total}
+      </p>
+      {pages > 1 && (
+        <div>
+          <button
+            type="button"
+            aria-disabled={previousDisabled}
+            onClick={() => {
+              if (!previousDisabled) onChange(page - 1);
+            }}
+          >
+            Попередня
+          </button>
+          <button
+            type="button"
+            aria-disabled={nextDisabled}
+            onClick={() => {
+              if (!nextDisabled) onChange(page + 1);
+            }}
+          >
+            Наступна
+          </button>
+        </div>
+      )}
+    </nav>
+  );
+}
