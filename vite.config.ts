@@ -5,7 +5,7 @@ const localServer = {
   host: '127.0.0.1',
   port: 3002,
   strictPort: true,
-  proxy: { '/api': 'http://127.0.0.1:3000' },
+  proxy: { '/api': { target: 'http://127.0.0.1:3000', ws: true } },
 };
 
 export default defineConfig({
