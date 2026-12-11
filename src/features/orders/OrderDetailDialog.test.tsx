@@ -78,6 +78,7 @@ it('keeps return and tracking drafts on live refresh and replays the exact retur
   await screen.findByText('Результат приймання не підтверджено. Повторіть той самий запит.');
   await user.click(screen.getByRole('button', { name: 'Повторити приймання' }));
   await screen.findByText('Повернення прийнято.');
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Приймання повернення' }));
   expect(writes[0]?.items).toEqual([
     { productId: 'white-tee', size: 'M', quantity: 1, sellable: true },
     { productId: 'white-tee', size: 'M', quantity: 1, sellable: false },

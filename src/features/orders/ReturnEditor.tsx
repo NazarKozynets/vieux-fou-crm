@@ -20,6 +20,7 @@ export function ReturnEditor({ order, path, locked, onSavingChange, onSaved, onR
   onRefresh: () => void;
 }) {
   const active = useRef<AbortController | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const [retry, setRetry] = useState<ReceiveReturn>();
   const [colors, setColors] = useState(new Map<string, string>());
   const [drafts, setDrafts] = useState<Partial<Record<string, Counts>>>({});
@@ -66,6 +67,7 @@ export function ReturnEditor({ order, path, locked, onSavingChange, onSaved, onR
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canSubmit || active.current) return;
+    const form = event.currentTarget;
 
     let payload = retry;
     if (!payload) {
@@ -103,6 +105,7 @@ export function ReturnEditor({ order, path, locked, onSavingChange, onSaved, onR
         signal: AbortSignal.any([request.signal, deadline]),
       });
       if (!request.signal.aborted) {
+        if (form.contains(document.activeElement)) heading.current?.focus();
         setRetry(undefined);
         setDrafts({});
         setFeedback('saved');
@@ -129,7 +132,7 @@ export function ReturnEditor({ order, path, locked, onSavingChange, onSaved, onR
 
   return (
     <section className="vf-orders-detail-section">
-      <h3>Приймання повернення</h3>
+      <h3 ref={heading} tabIndex={-1}>Приймання повернення</h3>
       <p>На склад зараховуються придатні до продажу одиниці.</p>
       <form className="vf-orders-returns" onSubmit={submit}>
         {lines.map(({ key, name, productId, size, received, sellable, remaining }) => (
@@ -165,7 +168,11 @@ export function ReturnEditor({ order, path, locked, onSavingChange, onSaved, onR
       {feedback === 'saved' && <p role="status">Повернення прийнято.</p>}
       {feedback === 'empty' && <p role="alert">Вкажіть кількість прийнятих одиниць.</p>}
       {feedback === 'invalid' && <p role="alert">Перевірте кількість. Сума не має перевищувати доступну для повернення в кожній позиції.</p>}
-      {feedback === 'conflict' && <p role="alert">Приймання відхилено. Перевірте оновлену кількість і стан замовлення.</p>}
+      {feedback === 'conflict' && (
+        <p role="alert">
+          Приймання відхилено. Перевірте кількість, стан замовлення й наявність фізичного залишку для придатних одиниць.
+        </p>
+      )}
       {feedback === 'unconfirmed' && <p role="alert">Результат приймання не підтверджено. Повторіть той самий запит.</p>}
       {feedback === 'error' && <p role="alert">Не вдалося прийняти повернення. Спробуйте ще раз.</p>}
     </section>
