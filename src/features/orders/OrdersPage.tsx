@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { adminFetch } from '../../shared/api/admin';
+import { useAdminRevision } from '../../shared/api/adminRevisions';
 import { OrderDetailDialog } from './OrderDetailDialog';
 import { PaymentBadge } from './PaymentBadge';
 import {
@@ -29,6 +30,7 @@ const shortcuts: Array<Filters & { label: string }> = [
 interface PageRequest {
   path: string;
   attempt: number;
+  liveRevision: number;
 }
 
 interface ListResult {
@@ -45,6 +47,7 @@ export function OrdersPage() {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<ListResult>({});
   const [selected, setSelected] = useState<AdminOrderSummary>();
+  const liveRevision = useAdminRevision('orders.changed');
 
   const q = search.trim();
   const params = new URLSearchParams({ pageSize: String(pageSize) });
@@ -68,11 +71,11 @@ export function OrdersPage() {
               return;
             }
 
-            setResult({ success: { path, attempt, data } });
+            setResult({ success: { path, attempt, liveRevision, data } });
           },
           () => {
             if (!request.signal.aborted) {
-              setResult((previous) => ({ ...previous, error: { path, attempt } }));
+              setResult((previous) => ({ ...previous, error: { path, attempt, liveRevision } }));
             }
           },
         );
@@ -84,16 +87,16 @@ export function OrdersPage() {
       window.clearTimeout(timer);
       request.abort();
     };
-  }, [q, path, page, attempt]);
+  }, [q, path, page, attempt, liveRevision]);
 
   const { success, error } = result;
-  const failed = error?.path === path && error.attempt === attempt;
+  const failed = error?.path === path && error.attempt === attempt && error.liveRevision === liveRevision;
   const current =
-    !failed && success?.path === path && success.attempt === attempt ? success.data : undefined;
+    success?.path === path && success.attempt === attempt && success.liveRevision === liveRevision
+      ? success.data : undefined;
   const pending = !current && !failed;
   const previous = success?.path.startsWith(filterPath) ? success.data : undefined;
-  const stalePage = pending && success?.path === path ? previous : undefined;
-  const data = current ?? stalePage;
+  const data = success?.path === path ? success.data : undefined;
   const pages = previous ? Math.min(maxPage, Math.ceil(previous.total / previous.pageSize)) : 0;
 
   useLayoutEffect(() => {
@@ -196,7 +199,7 @@ export function OrdersPage() {
       </div>
 
       <div className="vf-orders-results">
-        {pending && <p role="status">Завантажуємо замовлення…</p>}
+        {pending && !data && <p role="status">Завантажуємо замовлення…</p>}
         {failed && (
           <div className="vf-orders-feedback">
             <p role="alert">Не вдалося завантажити замовлення.</p>

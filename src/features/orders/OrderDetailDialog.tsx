@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AdminApiError, adminFetch } from '../../shared/api/admin';
+import { useAdminRevision } from '../../shared/api/adminRevisions';
 import { PaymentBadge } from './PaymentBadge';
+import { ReturnEditor } from './ReturnEditor';
 import {
   formatMoney,
   fulfillmentLabels,
@@ -15,8 +17,8 @@ const transitions: Record<FulfillmentStatus, readonly FulfillmentStatus[]> = {
   new: ['processing', 'cancelled'],
   processing: ['ready', 'cancelled'],
   ready: ['shipped', 'cancelled'],
-  shipped: ['delivered', 'returned'],
-  delivered: ['returned'],
+  shipped: ['delivered'],
+  delivered: [],
   cancelled: [],
   returned: [],
 };
@@ -34,9 +36,11 @@ const orderDate = new Intl.DateTimeFormat('uk-UA', {
   timeZone: 'Europe/Kyiv',
 });
 
-type DetailResult = { attempt: number } & (
-  { type: 'success'; data: AdminOrderDetail } | { type: 'error'; missing: boolean }
-);
+interface DetailResult {
+  attempt: number;
+  data?: AdminOrderDetail;
+  error?: { missing: boolean };
+}
 type SaveStatus = 'saving' | 'saved' | 'conflict' | 'unconfirmed' | 'error';
 const saveTimeoutMs = 15_000;
 
@@ -50,12 +54,15 @@ export function OrderDetailDialog({
   onRefresh: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const read = useRef<AbortController | null>(null);
   const write = useRef<AbortController | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<DetailResult>();
   const [statusDraft, setStatusDraft] = useState<FulfillmentStatus | ''>('');
   const [trackingDraft, setTrackingDraft] = useState<string>();
   const [saveStatus, setSaveStatus] = useState<SaveStatus>();
+  const [receiving, setReceiving] = useState(false);
+  const liveRevision = useAdminRevision('orders.changed');
   const path = '/orders/' + encodeURIComponent(order.id);
 
   useEffect(() => {
@@ -65,38 +72,37 @@ export function OrderDetailDialog({
 
   useEffect(() => {
     const request = new AbortController();
+    read.current = request;
 
     void adminFetch<AdminOrderDetail>(path, { signal: request.signal }).then(
       (data) => {
-        if (!request.signal.aborted) setResult({ attempt, type: 'success', data });
+        if (!request.signal.aborted) setResult({ attempt, data });
       },
       (error: unknown) => {
         if (!request.signal.aborted) {
           const missing = error instanceof AdminApiError && error.status === 404;
-          setResult({ attempt, type: 'error', missing });
+          setResult((prior) => ({ ...prior, attempt, error: { missing } }));
         }
       },
     );
 
     return () => request.abort();
-  }, [attempt, path]);
+  }, [attempt, liveRevision, path]);
 
   useEffect(() => () => write.current?.abort(), []);
 
-  const current = result?.attempt === attempt ? result : undefined;
-  const detail = current?.type === 'success' ? current.data : undefined;
-  const saving = saveStatus === 'saving';
+  const current = result?.attempt === attempt;
+  const detail = result?.data;
+  const saving = saveStatus === 'saving' || receiving;
 
-  function reload() {
+  function refresh() {
+    read.current?.abort();
     setAttempt((previous) => previous + 1);
-    setStatusDraft('');
-    setTrackingDraft(undefined);
-    setSaveStatus(undefined);
     onRefresh();
   }
 
   async function save(patch: OrderUpdate) {
-    if (write.current) return;
+    if (write.current || receiving) return;
 
     const request = new AbortController();
     write.current = request;
@@ -115,11 +121,11 @@ export function OrderDetailDialog({
         signal: request.signal,
       });
       if (!request.signal.aborted) {
-        setResult({ attempt, type: 'success', data: updated });
+        setResult({ attempt, data: updated });
         setStatusDraft('');
         setTrackingDraft(undefined);
         setSaveStatus('saved');
-        onRefresh();
+        refresh();
       }
     } catch (error: unknown) {
       if (!request.signal.aborted) {
@@ -127,7 +133,7 @@ export function OrderDetailDialog({
           setSaveStatus('conflict');
         } else if (error instanceof AdminApiError && error.status === 404) {
           setSaveStatus(undefined);
-          setResult({ attempt, type: 'error', missing: true });
+          setResult((prior) => ({ ...prior, attempt, error: { missing: true } }));
           onRefresh();
         } else if (!(error instanceof AdminApiError) || error.status >= 500) {
           setSaveStatus('unconfirmed');
@@ -167,13 +173,13 @@ export function OrderDetailDialog({
         </button>
       </header>
 
-      {!current && <p role="status">Завантажуємо замовлення…</p>}
-      {current?.type === 'error' && (
+      {!current && !detail && <p role="status">Завантажуємо замовлення…</p>}
+      {current && result.error && (
         <div className="vf-orders-feedback">
           <p role="alert">
-            {current.missing ? 'Замовлення не знайдено.' : 'Не вдалося завантажити замовлення.'}
+            {result.error.missing ? 'Замовлення не знайдено.' : 'Не вдалося завантажити замовлення.'}
           </p>
-          <button type="button" onClick={reload}>
+          <button type="button" onClick={refresh}>
             Спробувати ще раз
           </button>
         </div>
@@ -186,10 +192,22 @@ export function OrderDetailDialog({
             status={statusDraft}
             tracking={trackingDraft ?? detail.trackingNumber ?? ''}
             saveStatus={saveStatus}
+            locked={!current || !!result?.error || receiving}
             onStatusChange={setStatusDraft}
             onTrackingChange={setTrackingDraft}
             onSave={(patch) => void save(patch)}
-            onReload={reload}
+            onReload={() => { setSaveStatus(undefined); refresh(); }}
+          />
+          <ReturnEditor
+            order={detail}
+            path={`${path}/returns`}
+            locked={!!result?.error?.missing || saveStatus === 'saving'}
+            onSavingChange={setReceiving}
+            onSaved={(updated) => {
+              setResult({ attempt, data: updated });
+              refresh();
+            }}
+            onRefresh={refresh}
           />
         </>
       )}
@@ -295,6 +313,7 @@ function FulfillmentEditor({
   status,
   tracking,
   saveStatus,
+  locked,
   onStatusChange,
   onTrackingChange,
   onSave,
@@ -304,6 +323,7 @@ function FulfillmentEditor({
   status: FulfillmentStatus | '';
   tracking: string;
   saveStatus: SaveStatus | undefined;
+  locked: boolean;
   onStatusChange: (status: FulfillmentStatus | '') => void;
   onTrackingChange: (tracking: string) => void;
   onSave: (patch: OrderUpdate) => void;
@@ -318,7 +338,7 @@ function FulfillmentEditor({
   const available = (transitions[current] ?? []).filter(
     (next) => next !== 'shipped' || canDispatch,
   );
-  const next = status || current;
+  const next = status && available.includes(status) ? status : current;
   const requiresTracking = next === 'shipped' || next === 'delivered' || next === 'returned';
   const canEditTracking =
     ['new', 'processing', 'ready', 'shipped'].includes(current) && next !== 'cancelled';
@@ -333,7 +353,7 @@ function FulfillmentEditor({
   const needsReload = saveStatus === 'conflict' || saveStatus === 'unconfirmed';
   const hasChanges = Object.keys(patch).length > 0;
   const canSave =
-    !saving && !needsReload && hasChanges && (!requiresTracking || trackingNumber !== null);
+    !saving && !locked && !needsReload && hasChanges && (!requiresTracking || trackingNumber !== null);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -356,7 +376,7 @@ function FulfillmentEditor({
               <label>
                 Новий статус
                 <select
-                  value={status}
+                  value={status && !available.includes(status) ? '' : status}
                   onChange={(event) => onStatusChange(event.target.value as FulfillmentStatus | '')}
                 >
                   <option value="">Без змін</option>
@@ -394,6 +414,12 @@ function FulfillmentEditor({
             </p>
           )}
         </form>
+      )}
+      {status && !available.includes(status) && status !== current && (
+        <p role="alert">Оновлений стан замовлення не дозволяє вибрати «{fulfillmentLabels[status]}».</p>
+      )}
+      {!canEditTracking && tracking !== (order.trackingNumber ?? '') && (
+        <p>Незбережений номер ТТН: {tracking || 'порожньо'}</p>
       )}
       {saveStatus === 'saved' && <p role="status">Зміни збережено.</p>}
       {saveStatus === 'error' && <p role="alert">Не вдалося зберегти зміни. Спробуйте ще раз.</p>}

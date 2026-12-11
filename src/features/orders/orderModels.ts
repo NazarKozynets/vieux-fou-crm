@@ -83,6 +83,17 @@ export interface AdminOrderSummary {
 export interface AdminOrderDetail extends AdminOrderSummary {
   receipt: OrderReceipt;
   customer: Customer;
+  returns?: OrderReturn[];
+}
+
+interface OrderReturn extends Pick<OrderLine, 'productId' | 'size'> {
+  received: number;
+  sellable: number;
+}
+
+export interface ReceiveReturn {
+  requestId: string;
+  items: Array<Pick<OrderLine, 'productId' | 'size' | 'quantity'> & { sellable: boolean }>;
 }
 
 export interface AdminOrderPage {

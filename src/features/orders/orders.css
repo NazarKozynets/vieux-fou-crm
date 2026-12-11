@@ -368,6 +368,52 @@
   color: var(--vf-muted);
 }
 
+.vf-orders-returns {
+  display: grid;
+  gap: 12px;
+}
+
+.vf-orders-page .vf-orders-returns fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--vf-stroke);
+  border-radius: var(--vf-radius);
+  overflow-wrap: anywhere;
+}
+
+.vf-orders-returns legend {
+  max-width: 100%;
+  padding-inline: 4px;
+  font-weight: 600;
+}
+
+.vf-orders-returns p {
+  margin: 0 0 6px;
+  color: var(--vf-muted);
+}
+
+.vf-orders-return-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 8rem));
+  gap: 8px 12px;
+}
+
+.vf-orders-return-inputs label {
+  display: grid;
+  gap: 4px;
+}
+
+.vf-orders-returns button {
+  justify-self: start;
+}
+
+.vf-orders-page .vf-orders-returns button[aria-disabled='false'] {
+  border-color: var(--vf-accent);
+  background: var(--vf-accent);
+  color: var(--vf-on-accent);
+}
+
 @media (max-width: 860px) {
   .vf-orders-page {
     grid-template-columns: minmax(0, 1fr);
@@ -429,5 +475,13 @@
 
   .vf-orders-page .vf-orders-results td:nth-child(4) {
     text-align: right;
+  }
+
+  .vf-orders-page .vf-orders-detail :is(button, input, select) {
+    min-height: 44px;
+  }
+
+  .vf-orders-page .vf-orders-detail :is(input, select) {
+    font-size: 16px;
   }
 }
