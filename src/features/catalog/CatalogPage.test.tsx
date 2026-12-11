@@ -79,6 +79,7 @@ it('groups colors, saves shared measurements and preserves a count through live 
   rerender(page(2));
   await waitFor(() => expect(screen.getByRole('cell', { name: '2' })).toBeTruthy());
   await user.click(screen.getByRole('button', { name: 'Підтвердити перегляд змін (M)' }));
+  expect(document.activeElement).toBe(input);
   await user.click(screen.getByRole('button', { name: 'Зберегти залишок, M' }));
   await screen.findByText('Залишок M збережено.');
   expect(writes.at(-1)).toEqual({ physical: 2, expectedVersion: 2 });

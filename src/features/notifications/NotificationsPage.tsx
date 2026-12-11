@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { adminFetch } from '../../shared/api/admin';
 import { useAdminRevision } from '../../shared/api/adminRevisions';
 import './notifications.css';
@@ -17,6 +17,7 @@ const date = new Intl.DateTimeFormat('uk-UA', {
   timeStyle: 'short',
   timeZone: 'Europe/Kyiv',
 });
+const maxPage = 10_000;
 
 interface Notification {
   id: string;
@@ -42,6 +43,7 @@ interface Result {
 
 export function NotificationsPage() {
   const heading = useRef<HTMLHeadingElement>(null);
+  const markTrigger = useRef<HTMLButtonElement | null>(null);
   const write = useRef<AbortController | null>(null);
   const [search, setSearch] = useState('');
   const [kind, setKind] = useState('');
@@ -54,17 +56,21 @@ export function NotificationsPage() {
   const [markError, setMarkError] = useState('');
   const liveRevision = useAdminRevision('notifications.changed');
   const q = search.trim();
-  const params = new URLSearchParams({ page: String(page), pageSize: '20', sort });
+  const params = new URLSearchParams({ pageSize: '20', sort });
   if (q) params.set('q', q);
   if (kind) params.set('kind', kind);
   if (read) params.set('read', read);
-  const path = `/notifications?${params}`;
+  const filterPath = `/notifications?${params}&page=`;
+  const path = filterPath + page;
   const revision = `${path}:${attempt}:${liveRevision}`;
   const { snapshot } = result;
   const data = snapshot?.path === path ? snapshot.data : undefined;
   const failed = result.failed === revision;
-  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+  const previous = snapshot?.path.startsWith(filterPath) ? snapshot.data : undefined;
+  const pages = previous ? Math.min(maxPage, Math.max(1, Math.ceil(previous.total / previous.pageSize))) : 1;
   const loading = !failed && snapshot?.revision !== revision;
+  const prevDisabled = loading || page <= 1;
+  const nextDisabled = loading || page >= pages;
 
   useEffect(() => {
     const request = new AbortController();
@@ -90,10 +96,18 @@ export function NotificationsPage() {
 
   useEffect(() => () => write.current?.abort(), []);
 
+  useLayoutEffect(() => {
+    if (markTrigger.current && !markTrigger.current.isConnected) {
+      if (document.activeElement === document.body) heading.current?.focus();
+      markTrigger.current = null;
+    }
+  }, [snapshot]);
+
   async function markRead(id: string, button: HTMLButtonElement) {
     if (write.current) return;
     const request = new AbortController();
     write.current = request;
+    markTrigger.current = document.activeElement === button ? button : null;
     setMarking(id);
     setMarkError('');
     try {
@@ -101,10 +115,7 @@ export function NotificationsPage() {
         method: 'PATCH',
         signal: request.signal,
       });
-      if (!request.signal.aborted) {
-        if (document.activeElement === button) heading.current?.focus();
-        setAttempt((value) => value + 1);
-      }
+      if (!request.signal.aborted) setAttempt((value) => value + 1);
     } catch {
       if (!request.signal.aborted) setMarkError('Не вдалося позначити сповіщення прочитаним.');
     } finally {
@@ -189,11 +200,15 @@ export function NotificationsPage() {
           ))}
         </ul>
       )}
-      {data && pages > 1 && (
+      {previous && pages > 1 && (
         <nav className="vf-notifications-pagination" aria-label="Сторінки сповіщень">
-          <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>Попередня</button>
+          <button type="button" aria-disabled={prevDisabled} onClick={() => {
+            if (!prevDisabled) setPage(page - 1);
+          }}>Попередня</button>
           <span>Сторінка {page} з {pages}</span>
-          <button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>Наступна</button>
+          <button type="button" aria-disabled={nextDisabled} onClick={() => {
+            if (!nextDisabled) setPage(page + 1);
+          }}>Наступна</button>
         </nav>
       )}
     </section>

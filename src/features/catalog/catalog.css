@@ -46,7 +46,7 @@
   cursor: pointer;
 }
 
-.vf-catalog-page button:hover:not(:disabled) {
+.vf-catalog-page button:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--vf-hover, #20323a);
 }
 

@@ -239,6 +239,7 @@ describe('CRM session and navigation', () => {
     await screen.findByRole('heading', { name: 'Збережена подія' });
     await user.click(screen.getByRole('button', { name: 'Позначити прочитаним' }));
     await screen.findByText('Непрочитані: 0');
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Сповіщення' }));
 
     await user.click(screen.getByRole('button', { name: 'Вийти' }));
     await screen.findByRole('heading', { name: 'Вхід до CRM' });

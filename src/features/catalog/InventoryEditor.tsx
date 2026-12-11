@@ -90,6 +90,7 @@ function InventoryRow({ size, position, listed, path, onSaved, onRefresh }: {
   onRefresh: () => void;
 }) {
   const feedbackId = useId();
+  const input = useRef<HTMLInputElement>(null);
   const pending = useRef<AbortController | null>(null);
   const [draft, setDraft] = useState<{ physical: string; version: number }>();
   const [saving, setSaving] = useState(false);
@@ -141,7 +142,7 @@ function InventoryRow({ size, position, listed, path, onSaved, onRefresh }: {
         <td>
           <span>{position ? position.physical ?? 'Не налаштовано' : '—'}</span>
           <form className="vf-catalog-stock-edit" onSubmit={submit}>
-            <input type="number" min={0} max={maxPhysical} step={1} inputMode="numeric"
+            <input ref={input} type="number" min={0} max={maxPhysical} step={1} inputMode="numeric"
               aria-label={`Фізична кількість, ${size}`} aria-describedby={feedbackId}
               value={draft?.physical ?? position?.physical ?? ''} readOnly={saving || unavailable}
               onChange={(event) => {
@@ -171,6 +172,7 @@ function InventoryRow({ size, position, listed, path, onSaved, onRefresh }: {
                     <button type="button" disabled={saving} onClick={() => {
                       setDraft({ physical: draft.physical, version: position.version });
                       setFeedback(undefined);
+                      input.current?.focus();
                     }}>Підтвердити перегляд змін ({size})</button>
                   )}
                 </div>
