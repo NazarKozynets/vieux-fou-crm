@@ -1,0 +1,69 @@
+.vf-overview-page {
+  min-width: 0;
+  padding: 43px clamp(18px, 4vw, 48px) 30px;
+  color: var(--vf-ink, #ece9df);
+}
+
+.vf-overview-page h1 {
+  margin: 0;
+  font: 400 clamp(36px, 6.3vw, 62px) / 0.95 var(--vf-display, Georgia, serif);
+  letter-spacing: -0.035em;
+}
+
+.vf-overview-page .vf-overview-period {
+  margin: 12px 0 24px;
+  color: var(--vf-muted, #bac6c7);
+}
+
+.vf-overview-page .vf-overview-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.vf-overview-page .vf-overview-metrics > div {
+  padding: 18px;
+  border: 1px solid var(--vf-stroke, #465c65);
+  border-radius: 5px;
+  background: var(--vf-input, #202e35);
+}
+
+.vf-overview-page dt {
+  color: var(--vf-muted, #bac6c7);
+}
+
+.vf-overview-page dd {
+  margin: 8px 0 0;
+  font-size: clamp(24px, 3vw, 34px);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.vf-overview-page .vf-overview-feedback button {
+  min-height: 39px;
+  padding: 8px 12px;
+  border: 1px solid var(--vf-stroke, #465c65);
+  border-radius: 5px;
+  background: var(--vf-input, #202e35);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.vf-overview-page button:focus-visible {
+  outline: 2px solid var(--vf-focus, #ece9df);
+  outline-offset: 2px;
+}
+
+@media (max-width: 860px) {
+  .vf-overview-page {
+    padding-top: 26px;
+  }
+}
+
+@media (max-width: 510px) {
+  .vf-overview-page {
+    padding: 18px 12px;
+  }
+}
