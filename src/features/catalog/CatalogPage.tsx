@@ -55,6 +55,7 @@ function groupsFrom(snapshot: CatalogSnapshot | undefined) {
 
 export function CatalogPage() {
   const heading = useRef<HTMLHeadingElement>(null);
+  const restoreHeadingFocus = useRef(false);
   const pending = useRef<AbortController | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [snapshot, setSnapshot] = useState<CatalogSnapshot>();
@@ -65,6 +66,13 @@ export function CatalogPage() {
   const [editor, setEditor] = useState<Editor>();
   const [confirmation, setConfirmation] = useState('');
   const liveRevision = useAdminRevision('catalog.changed');
+  const creating = editor?.kind === 'product' && !editor.product;
+
+  useEffect(() => {
+    if (editor || !restoreHeadingFocus.current) return;
+    restoreHeadingFocus.current = false;
+    heading.current?.focus();
+  }, [editor]);
 
   useEffect(() => {
     const request = new AbortController();
@@ -125,18 +133,23 @@ export function CatalogPage() {
   });
 
   return (
-    <section className="vf-catalog-page" aria-labelledby="vf-catalog-title">
-      <div className="vf-catalog-heading">
-        <h1 id="vf-catalog-title" tabIndex={-1} ref={heading}>Каталог</h1>
-        {snapshot && !active && !editor && (
-          <Button type="button" variant="primary" onClick={() => {
-            setConfirmation('');
-            setEditor({ kind: 'product' });
-          }}>
-            Додати товар <Icon name="plus" />
-          </Button>
-        )}
-      </div>
+    <section
+      className={creating ? 'vf-catalog-page vf-catalog-page-create' : 'vf-catalog-page'}
+      aria-labelledby={creating ? 'vf-catalog-editor-title' : 'vf-catalog-title'}
+    >
+      {!creating && (
+        <div className="vf-catalog-heading">
+          <h1 id="vf-catalog-title" tabIndex={-1} ref={heading}>Каталог</h1>
+          {snapshot && !active && !editor && (
+            <Button type="button" variant="primary" onClick={() => {
+              setConfirmation('');
+              setEditor({ kind: 'product' });
+            }}>
+              Додати товар <Icon name="plus" />
+            </Button>
+          )}
+        </div>
+      )}
 
       {!snapshot && !error && <p role="status">Завантажуємо каталог…</p>}
       {error && (
@@ -161,8 +174,8 @@ export function CatalogPage() {
         <ProductEditor product={editor.product} modelId={editor.modelId} models={models}
           latest={snapshot?.items.find(({ id }) => id === editor.product?.id)}
           onCancel={() => {
+            restoreHeadingFocus.current = !active;
             setEditor(undefined);
-            if (!active) heading.current?.focus();
           }} onSaved={saveProduct} />
       )}
       {editor?.kind === 'inventory' && (

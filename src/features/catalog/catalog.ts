@@ -11,8 +11,15 @@ export type Size = (typeof sizes)[number];
 export const slugPattern = '[a-z0-9]+(?:-[a-z0-9]+)*';
 export const colorPattern = '#[0-9a-fA-F]{6}';
 export const maxPrice = 1_000_000;
-export const imagePath =
+export const maxInitialStock = 2_147_483_647;
+export const maxGalleryImages = 8;
+export const maxImagePathLength = 240;
+const imagePath =
   /^\/images\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:avif|gif|jpe?g|png|webp)$/;
+
+export function isImagePath(path: string) {
+  return path.length <= maxImagePathLength && imagePath.test(path);
+}
 
 export interface ProductInput {
   slug: string;
@@ -30,6 +37,10 @@ export interface ProductInput {
   tag?: string;
   active: boolean;
   modelId?: string;
+}
+
+export interface ProductCreateInput extends ProductInput {
+  initialStock?: { size: Size; physical: number }[];
 }
 
 export interface AdminProduct extends ProductInput {
