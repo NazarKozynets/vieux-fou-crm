@@ -49,12 +49,12 @@ body {
 }
 
 .vf-workspace {
-  --vf-sidebar: #101113;
-  --vf-sidebar-divider: #090b0c;
+  --vf-workspace-surface: #101113;
+  --vf-workspace-divider: #fff;
   display: grid;
   grid-template-columns: clamp(220px, 18.5vw, 276px) minmax(0, 1fr);
   min-height: 100svh;
-  background: #101e24;
+  background: var(--vf-workspace-surface);
 }
 
 .vf-app-skip {
@@ -81,11 +81,11 @@ body {
   gap: 24px;
   min-width: 0;
   height: 100svh;
-  padding: 40px 10px 20px 16px;
+  padding: 40px 11px 20px 16px;
   overflow-y: auto;
   isolation: isolate;
-  border-inline-end: 2px solid var(--vf-sidebar-divider);
-  background: var(--vf-sidebar);
+  border-inline-end: 1px solid var(--vf-workspace-divider);
+  background: var(--vf-workspace-surface);
   color: #f5f1eb;
 }
 
@@ -205,13 +205,12 @@ body {
   margin: -16px 0 0;
   padding: 8px;
   border-radius: var(--vf-radius);
-  background: var(--vf-sidebar);
+  background: var(--vf-workspace-surface);
   color: var(--vf-error);
 }
 
 .vf-app-main,
 .vf-photo-drag-preview {
-  --vf-paper: #191818;
   --vf-chrome: #211e1e;
   --vf-ink: #f1e8dc;
   --vf-muted: #c2b7ae;
@@ -240,7 +239,7 @@ body {
 
 .vf-app-main {
   min-width: 0;
-  background: var(--vf-paper);
+  background: var(--vf-workspace-surface);
   color: var(--vf-ink);
 }
 
@@ -330,7 +329,7 @@ body {
     padding: 12px 16px;
     overflow: visible;
     border-inline-end: 0;
-    border-block-end: 2px solid var(--vf-sidebar-divider);
+    border-block-end: 1px solid var(--vf-workspace-divider);
   }
 
   .vf-app-chrome::before {
