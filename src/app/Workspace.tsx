@@ -13,10 +13,30 @@ import { PendingOrderReturns } from '../features/orders/pendingReturns';
 import { useAdminRevision } from '../shared/api/adminRevisions';
 
 const sections = [
-  { page: 'overview', path: '/overview', label: 'Огляд' },
-  { page: 'orders', path: '/orders', label: 'Замовлення' },
-  { page: 'catalog', path: '/catalog', label: 'Каталог' },
-  { page: 'notifications', path: '/notifications', label: 'Сповіщення' },
+  {
+    page: 'overview',
+    path: '/overview',
+    label: 'Огляд',
+    icon: 'M2 11 12 2l10 9v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z M9 22v-6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6',
+  },
+  {
+    page: 'orders',
+    path: '/orders',
+    label: 'Замовлення',
+    icon: 'M5 7h14a2 2 0 0 1 2 1.8l1 12a2 2 0 0 1-2 2.2H4a2 2 0 0 1-2-2.2l1-12A2 2 0 0 1 5 7Z M8 10V5a4 4 0 0 1 8 0v5',
+  },
+  {
+    page: 'catalog',
+    path: '/catalog',
+    label: 'Каталог',
+    icon: 'M2 7 12 1.5 22 7l-10 5.5L2 7Z M6 10l-4 2.5L12 18l10-5.5-4-2.5 M6 15.5 2 18l10 5 10-5-4-2.5',
+  },
+  {
+    page: 'notifications',
+    path: '/notifications',
+    label: 'Сповіщення',
+    icon: 'M12 2v1m0 0a7.5 7.5 0 0 1 7.5 7.5v2.2c0 2.3 1.1 4.1 2.5 6.3H2c1.4-2.2 2.5-4 2.5-6.3v-2.2A7.5 7.5 0 0 1 12 3Z M9.5 21a2.8 2.8 0 0 0 5 0',
+  },
 ] as const;
 
 export type WorkspacePages = Record<
@@ -103,20 +123,34 @@ export function Workspace({
         <a
           className="vf-app-brand"
           href="/overview"
-          aria-label="Vieux Fou — огляд"
+          aria-label="Vieux Fou CRM — огляд"
           onClick={(event) => navigate(event, '/overview')}
         >
           <span className="vf-app-wordmark" aria-hidden="true" />
+          <span className="vf-app-brand-caption">CRM</span>
         </a>
         <nav className="vf-app-nav" aria-label="Розділи CRM">
-          {sections.map(({ path: to, label }) => (
+          {sections.map(({ path: to, label, icon }) => (
             <a
               href={to}
               key={to}
               aria-current={path === to ? 'page' : undefined}
               onClick={(event) => navigate(event, to)}
             >
-              {label}
+              <svg
+                className="vf-app-nav-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d={icon} />
+              </svg>
+              <span>{label}</span>
             </a>
           ))}
         </nav>
