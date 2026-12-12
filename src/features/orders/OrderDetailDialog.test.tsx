@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AdminRevisions, initialAdminRevisions } from '../../shared/api/adminRevisions';
 import { OrderDetailDialog } from './OrderDetailDialog';
+import { OrderDetailPanel } from './OrderDetailPanel';
 import type { AdminOrderDetail, ReceiveReturn } from './orderModels';
 import { PendingOrderReturns } from './pendingReturns';
 
@@ -97,4 +98,90 @@ it('keeps live drafts and replays a response lost after commit even after reopen
   expect(writes[0]?.requestId).toMatch(/^[a-f0-9-]{36}$/u);
   expect(writes[1]).toEqual(writes[0]);
   expect(pending.size).toBe(0);
+});
+
+it('keeps the embedded order open while editing fulfillment or receiving a return', async () => {
+  let persisted = original;
+  let finishPatch!: (response: Response) => void;
+  let finishReturn!: (response: Response) => void;
+  const patch = new Promise<Response>((resolve) => { finishPatch = resolve; });
+  const received = new Promise<Response>((resolve) => { finishReturn = resolve; });
+  const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === '/api/admin/catalog') return Response.json({ items: [] });
+    if (init?.method === 'PATCH') return patch;
+    if (init?.method === 'POST' && url.endsWith('/returns')) return received;
+    return Response.json(persisted);
+  });
+  vi.stubGlobal('fetch', fetch);
+
+  const user = userEvent.setup();
+  const onBack = vi.fn();
+  const onBusyChange = vi.fn();
+  const onRefresh = vi.fn();
+  render(<OrderDetailPanel order={original} onBack={onBack} onBusyChange={onBusyChange} onRefresh={onRefresh} />);
+
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByRole('heading', { name: 'Замовлення VF-TEST' })).toBeTruthy();
+  expect(screen.getByText('Покупець')).toBeTruthy();
+  expect(await screen.findAllByText('Львів')).toHaveLength(2);
+
+  const back = screen.getByRole('button', { name: 'До списку замовлень' });
+  const tracking = screen.getByLabelText<HTMLInputElement>('Номер ТТН');
+  await user.clear(tracking);
+  await user.type(tracking, 'SYN-42');
+  await user.click(screen.getByRole('button', { name: 'Зберегти зміни' }));
+  expect(fetch).toHaveBeenCalledWith('/api/admin/orders/synthetic-order', expect.objectContaining({
+    method: 'PATCH', body: JSON.stringify({ trackingNumber: 'SYN-42' }),
+  }));
+  expect(onBusyChange.mock.calls).toEqual([[true]]);
+  expect(back.getAttribute('aria-disabled')).toBe('true');
+  await user.click(back);
+  expect(onBack).not.toHaveBeenCalled();
+
+  persisted = { ...persisted, trackingNumber: 'SYN-42' };
+  await act(async () => finishPatch(Response.json(persisted)));
+  expect(screen.getByText('Зміни збережено.')).toBeTruthy();
+  const item = within(screen.getByRole('group', { name: 'Футболка біла · M' }));
+  await user.type(item.getByLabelText('Придатні'), '1');
+  await user.click(screen.getByRole('button', { name: 'Підтвердити приймання' }));
+  expect(onBusyChange.mock.calls).toEqual([[true], [false], [true]]);
+  await user.click(back);
+  expect(onBack).not.toHaveBeenCalled();
+
+  persisted = { ...persisted, returns: [{ productId: 'white-tee', size: 'M', received: 1, sellable: 1 }] };
+  await act(async () => finishReturn(Response.json(persisted)));
+  expect(screen.getByText('Повернення прийнято.')).toBeTruthy();
+  expect(onBusyChange.mock.calls).toEqual([[true], [false], [true], [false]]);
+  expect(onRefresh).toHaveBeenCalledTimes(2);
+  await user.click(back);
+  expect(onBack).toHaveBeenCalledOnce();
+});
+
+it('keeps an unconfirmed tracking draft while refreshing the queue and allowing return to the list', async () => {
+  const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === '/api/admin/catalog') return Response.json({ items: [] });
+    if (init?.method === 'PATCH') throw new TypeError('Synthetic response was lost');
+    return Response.json(original);
+  });
+  vi.stubGlobal('fetch', fetch);
+
+  const user = userEvent.setup();
+  const onBack = vi.fn();
+  const onBusyChange = vi.fn();
+  const onRefresh = vi.fn();
+  render(<OrderDetailPanel order={original} onBack={onBack} onBusyChange={onBusyChange} onRefresh={onRefresh} />);
+
+  const tracking = await screen.findByLabelText<HTMLInputElement>('Номер ТТН');
+  await user.clear(tracking);
+  await user.type(tracking, 'SYN-43');
+  await user.click(screen.getByRole('button', { name: 'Зберегти зміни' }));
+
+  await screen.findByText('Результат збереження невідомий. Оновіть дані замовлення.');
+  expect(tracking.value).toBe('SYN-43');
+  expect(onBusyChange.mock.calls).toEqual([[true], [false]]);
+  expect(onRefresh).toHaveBeenCalledOnce();
+  expect(screen.getByRole('button', { name: 'Зберегти зміни' }).getAttribute('aria-disabled')).toBe('true');
+  await user.click(screen.getByRole('button', { name: 'До списку замовлень' }));
+  expect(onBack).toHaveBeenCalledOnce();
+  expect(onRefresh).toHaveBeenCalledTimes(2);
 });

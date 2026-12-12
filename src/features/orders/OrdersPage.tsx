@@ -1,10 +1,9 @@
 import { Button, Icon, Input } from '../../shared/ui/controls';
-import { FieldLabel } from '../../shared/ui/FieldLabel';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { adminFetch } from '../../shared/api/admin';
 import { useAdminRevision } from '../../shared/api/adminRevisions';
 import { Select } from '../../shared/ui/Select';
-import { OrderDetailDialog } from './OrderDetailDialog';
+import { OrderDetailPanel, type OrderSaveOutcome } from './OrderDetailPanel';
 import { PaymentBadge } from './PaymentBadge';
 import {
   fulfillmentLabels,
@@ -15,9 +14,12 @@ import {
   type PaymentFilter,
 } from './orderModels';
 import './orders.css';
+import './orders-workspace.css';
 
 const pageSize = 20;
 const maxPage = 10_000;
+const narrowViewport = '(max-width: 1024px)';
+const orderDate = new Intl.DateTimeFormat('uk-UA', { dateStyle: 'medium', timeZone: 'Europe/Kyiv' });
 
 interface Filters {
   status: '' | FulfillmentStatus;
@@ -25,9 +27,10 @@ interface Filters {
 }
 
 const shortcuts: Array<Filters & { label: string }> = [
-  { label: 'Усі', status: '', payment: '' },
-  { label: 'Оплачені', status: '', payment: 'paid' },
-  { label: 'До відправлення', status: 'ready', payment: '' },
+  { label: 'Усі замовлення', status: '', payment: '' },
+  { label: fulfillmentLabels.new, status: 'new', payment: '' },
+  { label: fulfillmentLabels.processing, status: 'processing', payment: '' },
+  { label: fulfillmentLabels.ready, status: 'ready', payment: '' },
 ];
 const statuses = [
   { value: '' as const, label: 'Усі статуси' },
@@ -51,15 +54,45 @@ interface ListResult {
   error?: PageRequest;
 }
 
+interface Selection {
+  order?: AdminOrderSummary;
+  opened: boolean;
+}
+
+interface SaveNotice {
+  id: string;
+  number: string;
+  outcome: OrderSaveOutcome;
+}
+
+function subscribeToViewport(onChange: () => void) {
+  const viewport = window.matchMedia?.(narrowViewport);
+  viewport?.addEventListener('change', onChange);
+  return () => viewport?.removeEventListener('change', onChange);
+}
+
+function isNarrowViewport() {
+  return window.matchMedia?.(narrowViewport)?.matches ?? false;
+}
+
 export function OrdersPage() {
   const title = useRef<HTMLHeadingElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const returningFocus = useRef<HTMLButtonElement>(null);
+  const detail = useRef<HTMLElement>(null);
+  const focusedDetailControl = useRef<HTMLElement>(null);
+  const keyboardFocusOrder = useRef<string>(null);
+  const wasShowingNarrowDetail = useRef(false);
+  const writing = useRef(false);
+  const narrow = useSyncExternalStore(subscribeToViewport, isNarrowViewport);
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<Filters>({ status: '', payment: '' });
   const [page, setPage] = useState(1);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<ListResult>({});
-  const [selected, setSelected] = useState<AdminOrderSummary>();
+  const [selection, setSelection] = useState<Selection>({ opened: false });
+  const [busy, setBusy] = useState(false);
+  const [saveNotice, setSaveNotice] = useState<SaveNotice>();
   const liveRevision = useAdminRevision('orders.changed');
 
   const q = search.trim();
@@ -112,173 +145,233 @@ export function OrdersPage() {
   const data = success?.path === path ? success.data : undefined;
   const pages = previous ? Math.min(maxPage, Math.ceil(previous.total / previous.pageSize)) : 0;
 
-  useLayoutEffect(() => {
-    if (selected || !trigger.current) return;
-
-    // A refreshed filter can remove the row after the dialog hands focus back.
-    if (!trigger.current.isConnected) {
-      if (document.activeElement === document.body) title.current?.focus();
-      trigger.current = null;
-    } else if (!pending) {
-      trigger.current = null;
+  // Only a successful current response can displace the selection, and only after any write finishes.
+  if (current && !busy) {
+    const retained = current.items.find((item) => item.id === selection.order?.id);
+    const nextOrder = retained ?? current.items[0];
+    if (nextOrder !== selection.order) {
+      setSelection({ order: nextOrder, opened: !!retained && selection.opened });
     }
-  }, [pending, data, selected]);
+  }
+
+  const order = selection.order;
+  const showNarrowDetail = narrow && !!order && (selection.opened || busy);
+  const showDetail = !!order && (!narrow || showNarrowDetail);
+  const displacedNotice = showDetail && saveNotice?.id === order.id ? undefined : saveNotice;
+
+  useLayoutEffect(() => {
+    if (detail.current) detail.current.scrollTop = 0;
+  }, [order?.id]);
+
+  useLayoutEffect(() => {
+    const wasShowing = wasShowingNarrowDetail.current;
+    wasShowingNarrowDetail.current = showNarrowDetail;
+    const focusFromCard = keyboardFocusOrder.current !== null &&
+      keyboardFocusOrder.current === selection.order?.id;
+    keyboardFocusOrder.current = null;
+
+    if ((focusFromCard || (showNarrowDetail && !wasShowing)) && !detail.current?.contains(document.activeElement)) {
+      detail.current?.focus({ preventScroll: !narrow });
+    } else if (narrow && wasShowing && !showNarrowDetail) {
+      if (trigger.current?.isConnected) {
+        trigger.current.focus();
+        returningFocus.current = trigger.current;
+      } else {
+        title.current?.focus();
+      }
+    }
+
+    if (focusedDetailControl.current && !focusedDetailControl.current.isConnected) {
+      focusedDetailControl.current = null;
+      if (!narrow && document.activeElement === document.body) {
+        if (detail.current) detail.current.focus({ preventScroll: true });
+        else title.current?.focus();
+      }
+    }
+
+    // A refresh that was pending on return can still remove the freshly focused card.
+    if (narrow && !showNarrowDetail && returningFocus.current && !returningFocus.current.isConnected) {
+      if (document.activeElement === document.body) title.current?.focus();
+      returningFocus.current = null;
+    } else if (!pending || !narrow || showNarrowDetail) {
+      returningFocus.current = null;
+    }
+  }, [narrow, showNarrowDetail, pending, data, selection]);
 
   function selectFilters(next: Filters) {
+    setSaveNotice(undefined);
     setFilters({ status: next.status, payment: next.payment });
     setPage(1);
   }
 
-  function refresh() {
+  const refresh = useCallback(() => {
     setAttempt((previousAttempt) => previousAttempt + 1);
-  }
+  }, []);
 
-  function dismissDetail() {
-    setSelected(undefined);
-    if (trigger.current?.isConnected) {
-      trigger.current.focus();
-    } else {
-      title.current?.focus();
-    }
-  }
+  const back = useCallback(() => {
+    if (writing.current) return;
+    setSelection((previousSelection) => ({ ...previousSelection, opened: false }));
+  }, []);
+
+  const changeBusy = useCallback((next: boolean) => {
+    writing.current = next;
+    if (next) setSaveNotice(undefined);
+    setBusy(next);
+  }, []);
 
   return (
-    <section className="vf-orders-page" aria-labelledby="vf-orders-title">
-      <h1 id="vf-orders-title" tabIndex={-1} ref={title}>
-        Замовлення
-      </h1>
-
-      <div className="vf-orders-search">
-        <FieldLabel htmlFor="vf-orders-query" help="Знайдіть замовлення за номером, даними покупця або ТТН.">
-          Пошук замовлення
-        </FieldLabel>
-        <Input
-          id="vf-orders-query"
-          type="search"
-          placeholder="Номер, ім’я або телефон"
-          autoComplete="off"
-          maxLength={100}
-          value={search}
-          onClear={() => { setSearch(''); setPage(1); }}
-          onChange={(event) => {
-            setSearch(event.target.value);
-            if (event.target.value.trim() !== q) setPage(1);
-          }}
-        />
-      </div>
-
-      <div className="vf-orders-filters" role="group" aria-label="Фільтри замовлень">
-        {shortcuts.map((choice) => (
-          <Button
-            key={choice.label}
-            type="button"
-            aria-pressed={choice.status === filters.status && choice.payment === filters.payment}
-            onClick={() => selectFilters(choice)}
-          >
-            {choice.label}
-          </Button>
-        ))}
-
-        <details className="vf-orders-more-filters">
-          <summary className="vf-button vf-summary">Фільтри <Icon name="chevron" /></summary>
-          <div>
-            <Select label="Статус" help="Оберіть етап обробки, за яким потрібно відфільтрувати замовлення."
-              value={filters.status} options={statuses}
-              onChange={(status) => selectFilters({ ...filters, status })} />
-            <Select label="Оплата" help="Оберіть потрібний стан оплати."
-              value={filters.payment} options={payments}
-              onChange={(payment) => selectFilters({ ...filters, payment })} />
-          </div>
-        </details>
-      </div>
-
-      <div className="vf-orders-results">
-        {pending && !data && <p role="status">Завантажуємо замовлення…</p>}
-        {failed && (
-          <div className="vf-orders-feedback">
-            <p role="alert">Не вдалося завантажити замовлення.</p>
-            <Button type="button" onClick={refresh}>
-              Спробувати ще раз
+    <section className="vf-orders-page vf-orders-workspace" aria-labelledby="vf-orders-title">
+      <header className="vf-orders-workspace-header" hidden={showNarrowDetail}>
+        <h1 id="vf-orders-title" tabIndex={-1} ref={title}>Замовлення</h1>
+        <div className="vf-orders-shortcuts" role="group" aria-label="Швидкі фільтри">
+          {shortcuts.map((choice) => (
+            <Button
+              key={choice.label}
+              variant="quiet"
+              aria-pressed={choice.status === filters.status && choice.payment === filters.payment}
+              onClick={() => selectFilters(choice)}
+            >
+              {choice.label}
             </Button>
+          ))}
+        </div>
+      </header>
+
+      {displacedNotice && (
+        <p className="vf-orders-save-notice" role={displacedNotice.outcome === 'saved' ? 'status' : 'alert'}>
+          {displacedNotice.outcome === 'saved'
+            ? `Зміни збережено в замовленні ${displacedNotice.number}.`
+            : `Результат збереження замовлення ${displacedNotice.number} не підтверджено.`}
+        </p>
+      )}
+
+      <div className="vf-orders-split">
+        <div className="vf-orders-queue" hidden={showNarrowDetail}>
+          <div className="vf-orders-queue-toolbar">
+            <Input
+              type="search"
+              aria-label="Пошук замовлення"
+              placeholder="Номер, покупець або ТТН"
+              autoComplete="off"
+              maxLength={100}
+              value={search}
+              onClear={() => { setSearch(''); setPage(1); setSaveNotice(undefined); }}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                if (event.target.value.trim() !== q) {
+                  setPage(1);
+                  setSaveNotice(undefined);
+                }
+              }}
+            />
+            <div className="vf-orders-queue-options">
+              <details className="vf-orders-more-filters">
+                <summary className="vf-button vf-summary">Фільтри <Icon name="chevron" /></summary>
+                <div>
+                  <Select label="Статус" help="Оберіть етап обробки, за яким потрібно відфільтрувати замовлення."
+                    value={filters.status} options={statuses}
+                    onChange={(status) => selectFilters({ ...filters, status })} />
+                  <Select label="Оплата" help="Оберіть потрібний стан оплати."
+                    value={filters.payment} options={payments}
+                    onChange={(payment) => selectFilters({ ...filters, payment })} />
+                </div>
+              </details>
+              {previous && <p role="status" className="vf-orders-result-total">Знайдено: {previous.total}</p>}
+            </div>
           </div>
-        )}
-        {current && current.items.length === 0 && (
-          <p role="status">
-            {q || filters.payment || filters.status
-              ? 'Замовлень не знайдено.'
-              : 'Замовлень поки немає.'}
-          </p>
-        )}
-        {/* Mobile CSS changes the display of table rows and cells. Keep the accessibility table roles explicit. */}
-        {/* eslint-disable jsx-a11y/no-redundant-roles, jsx-a11y/no-interactive-element-to-noninteractive-role */}
-        {data && data.items.length > 0 && (
-          <table aria-label="Список замовлень" role="table">
-            <thead role="rowgroup">
-              <tr role="row">
-                <th scope="col" role="columnheader">
-                  Номер
-                </th>
-                <th scope="col" role="columnheader">
-                  Покупець
-                </th>
-                <th scope="col" role="columnheader">
-                  Оплата
-                </th>
-                <th scope="col" role="columnheader">
-                  Статус
-                </th>
-                <th scope="col" role="columnheader">
-                  Сума
-                </th>
-              </tr>
-            </thead>
-            <tbody role="rowgroup">
-              {data.items.map((order) => (
-                <tr key={order.id} role="row">
-                  <td className="vf-orders-number" role="cell">
+
+          {pending && !data?.items.length && <p role="status">Завантажуємо замовлення…</p>}
+          {failed && (
+            <div className="vf-orders-feedback">
+              <p role="alert">Не вдалося завантажити замовлення.</p>
+              <Button onClick={refresh}>Спробувати ще раз</Button>
+            </div>
+          )}
+          {current && current.items.length === 0 && (
+            <p role="status">
+              {q || filters.payment || filters.status
+                ? 'Замовлень не знайдено.'
+                : 'Замовлень поки немає.'}
+            </p>
+          )}
+          {!!data?.items.length && (
+            <ul className="vf-orders-card-list" aria-label="Список замовлень" aria-busy={pending}>
+              {data.items.map((item) => {
+                const createdAt = new Date(item.createdAt);
+                return (
+                  <li key={item.id}>
                     <Button
-                      type="button"
-                      aria-label={'Відкрити замовлення ' + order.number}
-                      aria-haspopup="dialog"
+                      className="vf-orders-card"
+                      aria-current={showDetail && order.id === item.id ? true : undefined}
+                      aria-disabled={busy || undefined}
                       onClick={(event) => {
+                        if (writing.current) return;
+                        setSaveNotice(undefined);
                         trigger.current = event.currentTarget;
-                        setSelected(order);
+                        if (!narrow && event.detail === 0) keyboardFocusOrder.current = item.id;
+                        setSelection({ order: item, opened: true });
                       }}
                     >
-                      {order.number}
+                      <span className="vf-orders-card-row">
+                        <strong className="vf-orders-card-number">{item.number}</strong>
+                        <span className="vf-orders-card-status" data-status={item.fulfillmentStatus}>
+                          {fulfillmentLabels[item.fulfillmentStatus] ?? 'Невідомий статус'}
+                        </span>
+                      </span>
+                      <span className="vf-orders-card-meta">
+                        <span className="vf-orders-card-row">
+                          <span>{item.customerName}</span>
+                          {!Number.isNaN(createdAt.getTime()) && (
+                            <time dateTime={item.createdAt}>{orderDate.format(createdAt)}</time>
+                          )}
+                        </span>
+                        {item.trackingNumber && <span>ТТН {item.trackingNumber}</span>}
+                      </span>
+                      <span className="vf-orders-card-row">
+                        <strong className="vf-orders-card-total">{formatMoney(item.total)}</strong>
+                        <PaymentBadge {...item} />
+                      </span>
                     </Button>
-                  </td>
-                  <td role="cell">{order.customerName}</td>
-                  <td role="cell">
-                    <PaymentBadge {...order} />
-                  </td>
-                  <td role="cell">
-                    {fulfillmentLabels[order.fulfillmentStatus] ?? 'Невідомий статус'}
-                  </td>
-                  <td className="vf-orders-amount" role="cell">
-                    {formatMoney(order.total)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {pages > 0 && (
+            <Pagination page={page} pages={pages} pending={pending} onChange={(nextPage) => {
+              setPage(nextPage);
+              setSaveNotice(undefined);
+            }} />
+          )}
+        </div>
 
-        {/* eslint-enable jsx-a11y/no-redundant-roles, jsx-a11y/no-interactive-element-to-noninteractive-role */}
-        {previous && pages > 0 && (
-          <Pagination
-            page={page}
-            pages={pages}
-            total={previous.total}
-            pending={pending}
-            onChange={setPage}
-          />
+        {showDetail && (
+          <section
+            className="vf-orders-workspace-detail"
+            aria-label={'Замовлення ' + order.number}
+            tabIndex={-1}
+            ref={detail}
+            onFocusCapture={(event) => {
+              focusedDetailControl.current = event.target;
+              if (!selection.opened) setSelection({ order, opened: true });
+            }}
+            onBlurCapture={(event) => {
+              if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+                focusedDetailControl.current = null;
+              }
+            }}
+          >
+            <OrderDetailPanel
+              key={order.id}
+              order={order}
+              onRefresh={refresh}
+              onBack={back}
+              onBusyChange={changeBusy}
+              onSaveOutcome={(outcome) => setSaveNotice({ id: order.id, number: order.number, outcome })}
+            />
+          </section>
         )}
       </div>
-
-      {selected && (
-        <OrderDetailDialog order={selected} onDismiss={dismissDetail} onRefresh={refresh} />
-      )}
     </section>
   );
 }
@@ -286,13 +379,11 @@ export function OrdersPage() {
 function Pagination({
   page,
   pages,
-  total,
   pending,
   onChange,
 }: {
   page: number;
   pages: number;
-  total: number;
   pending: boolean;
   onChange: (page: number) => void;
 }) {
@@ -302,7 +393,7 @@ function Pagination({
   return (
     <nav className="vf-orders-pagination" aria-label="Сторінки замовлень">
       <p role="status">
-        Сторінка {page} з {pages} · Усього {total}
+        Сторінка {page} з {pages}
       </p>
       {pages > 1 && (
         <div>

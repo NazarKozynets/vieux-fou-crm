@@ -1,35 +1,11 @@
 .vf-orders-page {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'title title' 'search filters' 'results results';
-  align-content: start;
-  align-items: start;
-  gap: 18px;
   min-width: 0;
-  padding: 43px clamp(18px, 4vw, 48px) 30px;
 }
 
 .vf-orders-page h1 {
-  grid-area: title;
   margin: 0;
   font: 400 clamp(36px, 6.3vw, 62px) / 0.95 var(--vf-display);
   letter-spacing: -0.035em;
-}
-
-.vf-orders-page .vf-orders-search {
-  grid-area: search;
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-}
-
-.vf-orders-page .vf-orders-filters {
-  grid-area: filters;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  align-self: end;
-  gap: 6px;
 }
 
 .vf-orders-page .vf-orders-more-filters {
@@ -75,61 +51,6 @@
 
 .vf-orders-page .vf-orders-more-filters .vf-select + .vf-select {
   margin-top: 8px;
-}
-
-.vf-orders-page .vf-orders-results {
-  grid-area: results;
-  min-width: 0;
-  margin-top: 9px;
-}
-
-.vf-orders-page .vf-orders-results table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-.vf-orders-page .vf-orders-results :is(th, td) {
-  padding: 8px clamp(5px, 1.25vw, 14px);
-  vertical-align: middle;
-  overflow-wrap: anywhere;
-}
-
-.vf-orders-page .vf-orders-results th {
-  color: var(--vf-muted);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.vf-orders-page .vf-orders-results td {
-  height: 53px;
-  border-top: 1px solid var(--vf-stroke);
-}
-
-.vf-orders-page .vf-orders-results th:last-child,
-.vf-orders-page .vf-orders-amount {
-  text-align: right;
-}
-
-.vf-orders-page :is(.vf-orders-number, .vf-orders-amount) {
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.vf-orders-page .vf-orders-number button {
-  min-height: 36px;
-  padding: 4px 0;
-  border: 0;
-  background: transparent;
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: var(--vf-stroke);
-  text-underline-offset: 3px;
-}
-
-.vf-orders-page .vf-orders-number button:hover {
-  background: transparent;
-  text-decoration-color: currentColor;
 }
 
 .vf-orders-page .vf-orders-payment {
@@ -361,21 +282,7 @@
   justify-self: start;
 }
 
-@media (max-width: 860px) {
-  .vf-orders-page {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'title' 'search' 'filters' 'results';
-    gap: 11px;
-    padding-top: 26px;
-  }
-}
-
 @media (max-width: 510px) {
-  .vf-orders-page {
-    gap: 10px;
-    padding: 18px 12px;
-  }
-
   .vf-orders-page .vf-orders-more-filters {
     position: static;
   }
@@ -384,44 +291,4 @@
     inset-inline: 12px;
     width: auto;
   }
-
-  .vf-orders-page .vf-orders-results :is(table, tbody) {
-    display: block;
-  }
-
-  .vf-orders-page .vf-orders-results thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .vf-orders-page .vf-orders-results tbody tr {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: center;
-    gap: 1px 10px;
-    padding: 6px 10px;
-    border-top: 1px solid var(--vf-stroke);
-  }
-
-  .vf-orders-page .vf-orders-results td {
-    height: auto;
-    padding: 2px 0;
-    border: 0;
-  }
-
-  .vf-orders-page .vf-orders-amount {
-    grid-area: 1 / 2;
-  }
-
-  .vf-orders-page .vf-orders-results td:nth-child(2) {
-    grid-column: 1 / -1;
-  }
-
-  .vf-orders-page .vf-orders-results td:nth-child(4) {
-    text-align: right;
-  }
-
 }
