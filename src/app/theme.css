@@ -211,30 +211,30 @@ body {
 
 .vf-app-main,
 .vf-photo-drag-preview {
-  --vf-chrome: #211e1e;
+  --vf-chrome: #202024;
   --vf-ink: #f1e8dc;
-  --vf-muted: #c2b7ae;
-  --vf-stroke: #403b3b;
-  --vf-control-stroke: #82746e;
-  --vf-input: #282424;
-  --vf-hover: #302929;
-  --vf-accent: #6a3e45;
-  --vf-accent-stroke: #905d63;
+  --vf-muted: #c0b9be;
+  --vf-stroke: #3c3a42;
+  --vf-control-stroke: #817783;
+  --vf-input: #27272c;
+  --vf-hover: #302d34;
+  --vf-accent: #734856;
+  --vf-accent-stroke: #a06e7a;
   --vf-on-accent: #fbede3;
-  --vf-pay-bg: #413c36;
-  --vf-pay-ink: #efe5d6;
-  --vf-due-bg: #47382d;
-  --vf-due-ink: #f1d5b2;
-  --vf-control-surface: #2a2829;
-  --vf-control-hover: #353031;
-  --vf-control-selected: #5e3d3f;
-  --vf-control-disabled: #373232;
-  --vf-control-disabled-ink: #b9ada7;
-  --vf-control-outline: #665a56;
+  --vf-pay-bg: #293a32;
+  --vf-pay-ink: #d2e9db;
+  --vf-due-bg: #44343e;
+  --vf-due-ink: #f2d5de;
+  --vf-control-surface: #2b2a30;
+  --vf-control-hover: #36343b;
+  --vf-control-selected: #5b3b46;
+  --vf-control-disabled: #39373e;
+  --vf-control-disabled-ink: #c0b8bf;
+  --vf-control-outline: #625c66;
   --vf-control-main: #e5dbd0;
   --vf-control-main-hover: #f3e8da;
-  --vf-control-on-main: #251e1e;
-  --vf-control-menu: #2b2728;
+  --vf-control-on-main: #202024;
+  --vf-control-menu: #2b2a30;
 }
 
 .vf-app-main {
@@ -244,7 +244,7 @@ body {
 }
 
 .vf-app-main dialog::backdrop {
-  background: rgb(17 15 15 / 75%);
+  background: rgb(16 17 19 / 75%);
 }
 .vf-app-main:focus,
 .vf-auth h1:focus {

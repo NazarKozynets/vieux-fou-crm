@@ -65,16 +65,6 @@
   border-radius: 8px;
 }
 
-.vf-photo-preview .vf-photo-remove:not(:disabled) {
-  border-color: #b95562;
-  color: #fff4f4;
-  background: #943846;
-}
-
-.vf-photo-preview .vf-photo-remove:hover:not(:disabled) {
-  background: #b04455;
-}
-
 .vf-photo-strip {
   display: flex;
   gap: 7px;

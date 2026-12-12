@@ -8,7 +8,7 @@ export function Icon({ name, className }: { name: IconName; className?: string }
 }
 
 type ButtonProps = ComponentPropsWithRef<'button'> & {
-  variant?: 'primary' | 'secondary' | 'quiet';
+  variant?: 'primary' | 'secondary' | 'quiet' | 'danger';
   icon?: IconName;
 };
 

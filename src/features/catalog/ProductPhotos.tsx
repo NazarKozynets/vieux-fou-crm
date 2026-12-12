@@ -202,7 +202,7 @@ export function ProductPhotos({ photos, onChange, onBusyChange }: Props) {
                   onError={() => setBroken(preview)} />
               )}
             </div>
-            <Button className="vf-photo-remove" icon="trash" aria-label="Видалити вибране фото" disabled={busy}
+            <Button className="vf-photo-remove" variant="danger" icon="trash" aria-label="Видалити вибране фото" disabled={busy}
               onClick={removeSelected} />
           </div>
           <div ref={strip} className="vf-photo-strip" role="group" aria-label="Порядок фото" aria-describedby={helpId}>

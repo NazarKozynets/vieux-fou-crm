@@ -58,6 +58,21 @@
 }
 
 .vf-button-quiet { background: transparent; }
+
+.vf-button-danger {
+  border-color: #b95562;
+  color: #fff4f4;
+  background: #943846;
+}
+
+.vf-button-danger:hover:not(:disabled, [aria-disabled='true']) {
+  background: #b04455;
+}
+
+.vf-button-danger:is(:disabled, [aria-disabled='true']) {
+  border-color: transparent;
+}
+
 .vf-summary { list-style: none; }
 .vf-summary::-webkit-details-marker { display: none; }
 details[open] > .vf-summary .vf-icon-chevron { transform: rotate(180deg); }

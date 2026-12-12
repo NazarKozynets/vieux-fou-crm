@@ -321,7 +321,7 @@ export function ProductEditor({ product, latest, modelId, models, onCancel, onSa
           )}
         </div>
         <div className="vf-product-actions">
-          <Button ref={cancelButton} icon="close" disabled={saving} onClick={cancel}>Скасувати</Button>
+          <Button ref={cancelButton} variant="danger" icon="close" disabled={saving} onClick={cancel}>Скасувати</Button>
           <Button type="submit" icon="check" disabled={saving || uploading} variant="primary">
             {saving ? 'Зберігаємо…' : 'Зберегти товар'}
           </Button>
@@ -468,7 +468,7 @@ export function ProductEditor({ product, latest, modelId, models, onCancel, onSa
               help="Коротко опишіть виріб, матеріал і помітні особливості.">
               Короткий опис
             </FieldLabel>
-            <Textarea id={`${fieldId}-description`} name="description" rows={2} value={fields.description}
+            <Textarea id={`${fieldId}-description`} name="description" rows={4} value={fields.description}
               placeholder="Худі на блискавці з м’якого футера." onChange={(event) => update('description', event.target.value)}
               maxLength={1000} required />
           </div>
