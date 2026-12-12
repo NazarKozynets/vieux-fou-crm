@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type PointerEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { adminFetch } from '../../shared/api/admin';
 import { Button } from '../../shared/ui/controls';
 import { isImagePath, maxGalleryImages } from './catalog';
@@ -46,6 +47,8 @@ interface Gesture {
   to: number;
   x: number;
   y: number;
+  grabX: number;
+  grabY: number;
   scrollLeft: number;
   startedAt: number;
   mode?: 'reorder' | 'scroll';
@@ -61,7 +64,7 @@ export function ProductPhotos({ photos, onChange, onBusyChange }: Props) {
   const suppressClick = useRef(false);
   const [selected, setSelected] = useState('');
   const [broken, setBroken] = useState('');
-  const [activeDrop, setActiveDrop] = useState<{ from: number; to: number }>();
+  const [activeDrop, setActiveDrop] = useState<{ from: number; to: number; left: number; top: number }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const preview = photos.includes(selected) ? selected : photos[0];
@@ -126,9 +129,11 @@ export function ProductPhotos({ photos, onChange, onBusyChange }: Props) {
 
   function beginDrag(event: PointerEvent<HTMLButtonElement>, from: number) {
     if (busy || photos.length < 2 || !event.isPrimary || event.button !== 0) return;
+    const thumbnail = event.currentTarget.getBoundingClientRect();
     suppressClick.current = false;
     gesture.current = {
       pointerId: event.pointerId, from, to: from, x: event.clientX, y: event.clientY,
+      grabX: event.clientX - thumbnail.left, grabY: event.clientY - thumbnail.top,
       startedAt: event.timeStamp, scrollLeft: strip.current?.scrollLeft ?? 0,
     };
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -153,7 +158,10 @@ export function ProductPhotos({ photos, onChange, onBusyChange }: Props) {
     else if (event.clientX < bounds.left + 24) row.scrollLeft -= 14;
     const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-photo-index]');
     if (target instanceof HTMLElement && row.contains(target)) drag.to = Number(target.dataset.photoIndex);
-    setActiveDrop({ from: drag.from, to: drag.to });
+    setActiveDrop({
+      from: drag.from, to: drag.to,
+      left: event.clientX - drag.grabX, top: event.clientY - drag.grabY,
+    });
   }
 
   function endDrag(event: PointerEvent<HTMLButtonElement>, dropped: boolean) {
@@ -188,11 +196,13 @@ export function ProductPhotos({ photos, onChange, onBusyChange }: Props) {
       {preview && (
         <>
           <div className="vf-photo-preview">
-            {preview === broken ? <span>Фото недоступне</span> : (
-              <img src={preview} alt={previewIndex === 0 ? 'Обкладинка товару' : `Фото товару ${previewIndex + 1}`}
-                onError={() => setBroken(preview)} />
-            )}
-            <Button className="vf-photo-remove" icon="close" aria-label="Видалити вибране фото" disabled={busy}
+            <div className="vf-photo-preview-media">
+              {preview === broken ? <span>Фото недоступне</span> : (
+                <img src={preview} alt={previewIndex === 0 ? 'Обкладинка товару' : `Фото товару ${previewIndex + 1}`}
+                  onError={() => setBroken(preview)} />
+              )}
+            </div>
+            <Button className="vf-photo-remove" icon="trash" aria-label="Видалити вибране фото" disabled={busy}
               onClick={removeSelected} />
           </div>
           <div ref={strip} className="vf-photo-strip" role="group" aria-label="Порядок фото" aria-describedby={helpId}>
@@ -226,6 +236,13 @@ export function ProductPhotos({ photos, onChange, onBusyChange }: Props) {
             Перше фото — обкладинка. Порядок можна змінити перетягуванням або стрілками.
           </p>
         </>
+      )}
+      {activeDrop && createPortal(
+        <div className="vf-photo-thumb vf-photo-drag-preview" aria-hidden="true"
+          style={{ transform: `translate3d(${activeDrop.left}px, ${activeDrop.top}px, 0)` }}>
+          <img src={photos[activeDrop.from]} alt="" draggable={false} />
+        </div>,
+        document.body,
       )}
     </div>
   );

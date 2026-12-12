@@ -1,7 +1,7 @@
 import { useId, useState, type ComponentPropsWithRef, type ComponentPropsWithoutRef, type FormEvent, type ReactNode } from 'react';
 import './controls.css';
 
-type IconName = 'check' | 'close' | 'chevron' | 'plus' | 'minus' | 'unavailable' | 'warning' | 'search' | 'info' | 'upload';
+type IconName = 'check' | 'close' | 'chevron' | 'plus' | 'minus' | 'unavailable' | 'warning' | 'search' | 'info' | 'upload' | 'trash';
 
 export function Icon({ name, className }: { name: IconName; className?: string }) {
   return <span className={`vf-icon vf-icon-${name}${className ? ` ${className}` : ''}`} aria-hidden="true" />;

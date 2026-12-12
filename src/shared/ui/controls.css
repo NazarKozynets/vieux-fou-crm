@@ -450,6 +450,31 @@ details[open] > .vf-summary .vf-icon-chevron { transform: rotate(180deg); }
   content: '';
 }
 
+.vf-icon-trash {
+  background: linear-gradient(currentColor, currentColor) center 1px / 5px 2px no-repeat;
+}
+
+.vf-icon-trash::before,
+.vf-icon-trash::after {
+  position: absolute;
+  content: '';
+}
+
+.vf-icon-trash::before {
+  inset: 4px 1px auto;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.vf-icon-trash::after {
+  inset: 5px 3px 1px;
+  border: solid currentColor;
+  border-width: 0 2px 2px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(currentColor, currentColor) center / 1px 5px no-repeat;
+}
+
 .vf-icon-upload::before {
   inset: 2px auto auto 4.5px;
   width: 7px;

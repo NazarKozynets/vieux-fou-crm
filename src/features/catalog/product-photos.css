@@ -25,33 +25,44 @@
 .vf-photo-upload .vf-icon { width: 16px; height: 16px; }
 
 .vf-photo-preview {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: clamp(126px, 12vw, 164px);
-  overflow: hidden;
+  display: flex;
+  align-items: flex-start;
+  justify-self: start;
+  width: fit-content;
+  max-width: 100%;
+  gap: 8px;
+  padding: 7px;
   border: 1px solid var(--vf-control-outline);
   border-radius: 11px;
   background: #202327;
   color: var(--vf-muted);
 }
 
-.vf-photo-preview img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+.vf-photo-preview-media { min-width: 0; }
+
+.vf-photo-preview-media img {
+  display: block;
+  max-width: 100%;
+  max-height: clamp(126px, 12vw, 164px);
+  border-radius: 6px;
 }
 
 .vf-photo-preview .vf-photo-remove {
-  position: absolute;
-  inset: 8px 8px auto auto;
-  min-width: 34px;
+  flex: none;
+  width: 34px;
   min-height: 34px;
   padding: 0;
-  border: 1px solid var(--vf-control-outline);
+  border-radius: 8px;
+}
+
+.vf-photo-preview .vf-photo-remove:not(:disabled) {
+  border-color: #b95562;
+  color: #fff4f4;
+  background: #943846;
+}
+
+.vf-photo-preview .vf-photo-remove:hover:not(:disabled) {
+  background: #b04455;
 }
 
 .vf-photo-strip {
@@ -66,9 +77,10 @@
 }
 
 .vf-photo-thumb {
+  --vf-photo-thumb-size: 60px;
   position: relative;
-  flex: 0 0 60px;
-  height: 60px;
+  flex: 0 0 var(--vf-photo-thumb-size);
+  height: var(--vf-photo-thumb-size);
   padding: 2px;
   overflow: hidden;
   border: 1px solid var(--vf-control-outline);
@@ -83,6 +95,16 @@
 .vf-photo-thumb[aria-pressed='true'] { border-color: var(--vf-control-main); }
 .vf-photo-thumb[data-dragged] { opacity: 0.55; cursor: grabbing; }
 .vf-photo-thumb[data-target]:not([data-dragged]) { outline: 2px solid var(--vf-focus); outline-offset: 1px; }
+
+.vf-photo-drag-preview {
+  position: fixed;
+  z-index: 1000;
+  inset: 0 auto auto 0;
+  width: var(--vf-photo-thumb-size);
+  border-color: var(--vf-focus);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
+  pointer-events: none;
+}
 
 .vf-photo-thumb img {
   display: block;
