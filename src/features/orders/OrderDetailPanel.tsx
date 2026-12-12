@@ -263,6 +263,7 @@ export function OrderDetailContent({
               onSavingChange={changeReceiving}
               onSaved={(updated) => {
                 setResult({ attempt, data: updated });
+                onSaveOutcome?.('saved');
                 refresh();
               }}
               onRefresh={refresh}

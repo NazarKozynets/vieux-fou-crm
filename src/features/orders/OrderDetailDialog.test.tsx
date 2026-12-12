@@ -118,7 +118,9 @@ it('keeps the embedded order open while editing fulfillment or receiving a retur
   const onBack = vi.fn();
   const onBusyChange = vi.fn();
   const onRefresh = vi.fn();
-  render(<OrderDetailPanel order={original} onBack={onBack} onBusyChange={onBusyChange} onRefresh={onRefresh} />);
+  const onSaveOutcome = vi.fn();
+  render(<OrderDetailPanel order={original} onBack={onBack} onBusyChange={onBusyChange}
+    onRefresh={onRefresh} onSaveOutcome={onSaveOutcome} />);
 
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(screen.getByRole('heading', { name: 'Замовлення VF-TEST' })).toBeTruthy();
@@ -141,6 +143,7 @@ it('keeps the embedded order open while editing fulfillment or receiving a retur
   persisted = { ...persisted, trackingNumber: 'SYN-42' };
   await act(async () => finishPatch(Response.json(persisted)));
   expect(screen.getByText('Зміни збережено.')).toBeTruthy();
+  expect(onSaveOutcome.mock.calls).toEqual([['saved']]);
   const item = within(screen.getByRole('group', { name: 'Футболка біла · M' }));
   await user.type(item.getByLabelText('Придатні'), '1');
   await user.click(screen.getByRole('button', { name: 'Підтвердити приймання' }));
@@ -152,6 +155,8 @@ it('keeps the embedded order open while editing fulfillment or receiving a retur
   await act(async () => finishReturn(Response.json(persisted)));
   expect(screen.getByText('Повернення прийнято.')).toBeTruthy();
   expect(onBusyChange.mock.calls).toEqual([[true], [false], [true], [false]]);
+  expect(onSaveOutcome.mock.calls).toEqual([['saved'], ['saved']]);
+  expect(onSaveOutcome.mock.invocationCallOrder[1]).toBeLessThan(onBusyChange.mock.invocationCallOrder[3]);
   expect(onRefresh).toHaveBeenCalledTimes(2);
   await user.click(back);
   expect(onBack).toHaveBeenCalledOnce();
