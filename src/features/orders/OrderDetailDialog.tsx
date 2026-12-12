@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Button, Input } from '../../shared/ui/controls';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { AdminApiError, adminFetch } from '../../shared/api/admin';
 import { useAdminRevision } from '../../shared/api/adminRevisions';
+import { Select } from '../../shared/ui/Select';
 import { PaymentBadge } from './PaymentBadge';
 import { ReturnEditor } from './ReturnEditor';
 import {
@@ -162,7 +164,7 @@ export function OrderDetailDialog({
     >
       <header className="vf-orders-dialog-header">
         <h2 id="vf-order-detail-title">Замовлення {order.number}</h2>
-        <button
+        <Button
           type="button"
           aria-disabled={saving}
           onClick={() => {
@@ -170,7 +172,7 @@ export function OrderDetailDialog({
           }}
         >
           Закрити
-        </button>
+        </Button>
       </header>
 
       {!current && !detail && <p role="status">Завантажуємо замовлення…</p>}
@@ -179,9 +181,9 @@ export function OrderDetailDialog({
           <p role="alert">
             {result.error.missing ? 'Замовлення не знайдено.' : 'Не вдалося завантажити замовлення.'}
           </p>
-          <button type="button" onClick={refresh}>
+          <Button type="button" onClick={refresh}>
             Спробувати ще раз
-          </button>
+          </Button>
         </div>
       )}
       {detail && (
@@ -329,6 +331,7 @@ function FulfillmentEditor({
   onSave: (patch: OrderUpdate) => void;
   onReload: () => void;
 }) {
+  const trackingId = useId();
   const current = order.fulfillmentStatus;
   const canDispatch =
     order.receipt.status === 'placed' &&
@@ -373,25 +376,19 @@ function FulfillmentEditor({
         <form className="vf-orders-edit" onSubmit={submit}>
           <fieldset disabled={saving || needsReload}>
             {available.length > 0 && (
-              <label>
-                Новий статус
-                <select
-                  value={status && !available.includes(status) ? '' : status}
-                  onChange={(event) => onStatusChange(event.target.value as FulfillmentStatus | '')}
-                >
-                  <option value="">Без змін</option>
-                  {available.map((option) => (
-                    <option key={option} value={option}>
-                      {fulfillmentLabels[option]}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <Select label="Новий статус" value={status && !available.includes(status) ? '' : status}
+                disabled={saving || needsReload}
+                onChange={onStatusChange}
+                options={[
+                  { value: '', label: 'Без змін' },
+                  ...available.map((value) => ({ value, label: fulfillmentLabels[value] })),
+                ]} />
             )}
             {canEditTracking && (
-              <label>
-                Номер ТТН
-                <input
+              <div className="vf-orders-tracking">
+                <label htmlFor={trackingId}>Номер ТТН</label>
+                <Input
+                  id={trackingId}
                   type="text"
                   value={tracking}
                   onChange={(event) => onTrackingChange(event.target.value)}
@@ -401,11 +398,11 @@ function FulfillmentEditor({
                   title="До 40 латинських літер, цифр і дефісів. Почніть з літери або цифри."
                   required={requiresTracking}
                 />
-              </label>
+              </div>
             )}
-            <button type="submit" aria-disabled={!canSave}>
+            <Button type="submit" variant="primary" icon="check" aria-disabled={!canSave}>
               {saving ? 'Зберігаємо…' : 'Зберегти зміни'}
-            </button>
+            </Button>
           </fieldset>
           {next === 'shipped' && !trackingNumber && <p>Для відправлення вкажіть номер ТТН.</p>}
           {current === 'ready' && !canDispatch && (
@@ -430,9 +427,9 @@ function FulfillmentEditor({
               ? 'Сервер відхилив зміну. Оновіть дані замовлення.'
               : 'Результат збереження невідомий. Оновіть дані замовлення.'}
           </p>
-          <button type="button" onClick={onReload}>
+          <Button type="button" onClick={onReload}>
             Оновити дані
-          </button>
+          </Button>
         </div>
       )}
     </section>

@@ -1,3 +1,4 @@
+import { Button, NumberInput } from '../../shared/ui/controls';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { AdminApiError, adminFetch } from '../../shared/api/admin';
 import { useAdminRevision } from '../../shared/api/adminRevisions';
@@ -56,7 +57,7 @@ export function InventoryEditor({ product }: { product: AdminProduct }) {
     <section className="vf-catalog-inventory" aria-labelledby="vf-catalog-stock-title">
       <div className="vf-catalog-heading">
         <h2 id="vf-catalog-stock-title" ref={heading} tabIndex={-1}>Залишки · {product.color}</h2>
-        <button type="button" onClick={refresh}>Оновити залишки</button>
+        <Button type="button" onClick={refresh}>Оновити залишки</Button>
       </div>
       <p>{product.name}</p>
       <p>Введіть повну фізичну кількість, включно з одиницями, відкладеними під замовлення.</p>
@@ -142,18 +143,18 @@ function InventoryRow({ size, position, listed, path, onSaved, onRefresh }: {
         <td>
           <span>{position ? position.physical ?? 'Не налаштовано' : '—'}</span>
           <form className="vf-catalog-stock-edit" onSubmit={submit}>
-            <input ref={input} type="number" min={0} max={maxPhysical} step={1} inputMode="numeric"
+            <NumberInput ref={input} min={0} max={maxPhysical} step={1} inputMode="numeric"
               aria-label={`Фізична кількість, ${size}`} aria-describedby={feedbackId}
               value={draft?.physical ?? position?.physical ?? ''} readOnly={saving || unavailable}
-              onChange={(event) => {
+              onValueChange={(physical) => {
                 if (!position) return;
-                const physical = event.target.value;
                 setDraft({ physical, version: draft?.version ?? position.version });
                 if (feedback !== 'conflict') setFeedback(undefined);
               }} required />
-            <button type="submit" aria-label={`Зберегти залишок, ${size}`} aria-disabled={!canSave}>
+            <Button type="submit" variant="primary" icon="check"
+              aria-label={`Зберегти залишок, ${size}`} aria-disabled={!canSave}>
               {saving ? 'Зберігаємо…' : 'Зберегти'}
-            </button>
+            </Button>
           </form>
         </td>
         <td>{position?.reserved ?? '—'}</td>
@@ -169,11 +170,11 @@ function InventoryRow({ size, position, listed, path, onSaved, onRefresh }: {
                 <div>
                   <p role="alert">Залишок {size} змінився. Перевірте фактичну кількість і резерв.</p>
                   {newer && (
-                    <button type="button" disabled={saving} onClick={() => {
+                    <Button type="button" disabled={saving} onClick={() => {
                       setDraft({ physical: draft.physical, version: position.version });
                       setFeedback(undefined);
                       input.current?.focus();
-                    }}>Підтвердити перегляд змін ({size})</button>
+                    }}>Підтвердити перегляд змін ({size})</Button>
                   )}
                 </div>
               )}

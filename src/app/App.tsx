@@ -1,3 +1,4 @@
+import { Button } from '../shared/ui/controls';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AdminApiError,
@@ -139,8 +140,9 @@ export function App({ pages }: { pages: WorkspacePages }) {
             ) : (
               <>
                 <p role="alert">Не вдалося перевірити сеанс.</p>
-                <button
+                <Button
                   className="vf-auth-button"
+                  variant="primary"
                   type="button"
                   onClick={() => {
                     setSession('checking');
@@ -148,7 +150,7 @@ export function App({ pages }: { pages: WorkspacePages }) {
                   }}
                 >
                   Повторити
-                </button>
+                </Button>
               </>
             )}
           </>

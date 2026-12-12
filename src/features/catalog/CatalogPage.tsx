@@ -1,3 +1,4 @@
+import { Button, Choice, Input } from '../../shared/ui/controls';
 import { useEffect, useRef, useState } from 'react';
 import { adminFetch } from '../../shared/api/admin';
 import { useAdminRevision } from '../../shared/api/adminRevisions';
@@ -128,10 +129,10 @@ export function CatalogPage() {
       <div className="vf-catalog-heading">
         <h1 id="vf-catalog-title" tabIndex={-1} ref={heading}>Каталог</h1>
         {snapshot && !active && !editor && (
-          <button type="button" className="vf-catalog-primary" onClick={() => {
+          <Button type="button" variant="primary" onClick={() => {
             setConfirmation('');
             setEditor({ kind: 'product' });
-          }}>Додати товар</button>
+          }}>Додати товар</Button>
         )}
       </div>
 
@@ -139,20 +140,20 @@ export function CatalogPage() {
       {error && (
         <div>
           <p role="alert">Не вдалося оновити каталог.</p>
-          <button type="button" onClick={refresh}>Спробувати ще раз</button>
+          <Button type="button" onClick={refresh}>Спробувати ще раз</Button>
         </div>
       )}
       {confirmation && <p role="status">{confirmation}</p>}
 
       {active && editor?.kind !== 'product' && (
-        <button type="button" className="vf-catalog-back" onClick={() => {
+        <Button type="button" className="vf-catalog-back" onClick={() => {
           setConfirmation('');
           if (editor) setEditor(undefined);
           else {
             setSelected(undefined);
             heading.current?.focus();
           }
-        }}>{editor ? 'До моделі' : 'До каталогу'}</button>
+        }}>{editor ? 'До моделі' : 'До каталогу'}</Button>
       )}
       {editor?.kind === 'product' && (
         <ProductEditor product={editor.product} modelId={editor.modelId} models={models}
@@ -175,11 +176,15 @@ export function CatalogPage() {
       {snapshot && !active && !editor && (
         <>
           <div className="vf-catalog-controls">
-            <input type="search" aria-label="Пошук моделі або кольору" placeholder="Пошук моделі або кольору"
-              value={search} onChange={(event) => setSearch(event.target.value)} />
+            <Input type="search" aria-label="Пошук моделі або кольору" placeholder="Пошук моделі або кольору"
+              value={search} onChange={(event) => setSearch(event.target.value)}
+              onClear={() => setSearch('')} />
             <div className="vf-catalog-filters" role="group" aria-label="Видимість кольорів">
               {filters.map(({ id, label }) => (
-                <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>
+                <Choice key={id} kind="radio" name="catalog-visibility-filter" value={id}
+                  checked={filter === id} onChange={() => setFilter(id)}>
+                  {label}
+                </Choice>
               ))}
             </div>
           </div>
@@ -189,10 +194,10 @@ export function CatalogPage() {
             <ul className="vf-catalog-groups" aria-label="Моделі каталогу">
               {visible.map((group) => (
                 <li key={group.id}>
-                  <button type="button" className="vf-catalog-edit" onClick={() => {
+                  <Button type="button" variant="quiet" className="vf-catalog-edit" onClick={() => {
                     setConfirmation('');
                     setSelected(groups.find(({ id }) => id === group.id));
-                  }}>{group.name}</button>
+                  }}>{group.name}</Button>
                   {group.products.length ? (
                     <ul className="vf-catalog-colors">
                       {group.products.map((product) => <li key={product.id}><ColorName product={product} /></li>)}
@@ -235,9 +240,9 @@ function CatalogModelView({ group, onSaved, onOpen }: {
       <div className="vf-catalog-heading vf-catalog-variants-heading">
         <h3>Кольори</h3>
         {group.model && (
-          <button type="button" onClick={() => onOpen({ kind: 'product', modelId: group.model?.id })}>
+          <Button type="button" onClick={() => onOpen({ kind: 'product', modelId: group.model?.id })}>
             Додати колір
-          </button>
+          </Button>
         )}
       </div>
       {group.products.length === 0 && <p>У моделі поки немає кольорів.</p>}
@@ -250,10 +255,10 @@ function CatalogModelView({ group, onSaved, onOpen }: {
               <p>{categories[product.category]} · {currency.format(product.price)} · {product.sizes.join(', ')}</p>
             </div>
             <div className="vf-catalog-variant-actions">
-              <button type="button" aria-label={`Редагувати колір ${product.color}`}
-                onClick={() => onOpen({ kind: 'product', product })}>Редагувати</button>
-              <button type="button" aria-label={`Залишки, ${product.color}`}
-                onClick={() => onOpen({ kind: 'inventory', product })}>Залишки</button>
+              <Button type="button" aria-label={`Редагувати колір ${product.color}`}
+                onClick={() => onOpen({ kind: 'product', product })}>Редагувати</Button>
+              <Button type="button" aria-label={`Залишки, ${product.color}`}
+                onClick={() => onOpen({ kind: 'inventory', product })}>Залишки</Button>
             </div>
           </li>
         ))}

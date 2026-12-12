@@ -1,3 +1,4 @@
+import { Button, Input } from '../shared/ui/controls';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { AdminApiError, adminFetch } from '../shared/api/admin';
 
@@ -79,7 +80,7 @@ export function LoginForm({
       {expired && <p role="status">Сеанс завершився. Увійдіть ще раз.</p>}
       <form className="vf-auth-form" onSubmit={login}>
         <label htmlFor="owner-password">Пароль</label>
-        <input
+        <Input
           id="owner-password"
           name="password"
           type="password"
@@ -99,9 +100,9 @@ export function LoginForm({
             {error === 'request' && 'Не вдалося увійти. Спробуйте ще раз.'}
           </p>
         )}
-        <button className="vf-auth-button" type="submit" disabled={pending}>
+        <Button className="vf-auth-button" type="submit" variant="primary" disabled={pending}>
           {pending ? 'Входимо…' : 'Увійти'}
-        </button>
+        </Button>
       </form>
     </>
   );

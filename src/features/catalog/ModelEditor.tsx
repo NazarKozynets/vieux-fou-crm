@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Button, Input } from '../../shared/ui/controls';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { AdminApiError, adminFetch } from '../../shared/api/admin';
 import { sizes, type CatalogModel, type SizeMeasurement } from './catalog';
 
@@ -7,6 +8,7 @@ export function ModelEditor({ model, onSaved }: {
   onSaved: (saved: CatalogModel) => void;
 }) {
   const pending = useRef<AbortController | null>(null);
+  const nameId = useId();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [draft, setDraft] = useState<Record<string, string>>({});
@@ -70,11 +72,11 @@ export function ModelEditor({ model, onSaved }: {
   return (
     <form className="vf-catalog-editor vf-catalog-model-form" onSubmit={submit}>
       <fieldset disabled={saving}>
-        <label className="vf-catalog-model-name">
-          Назва моделі
-          <input name="name" value={draft.name ?? model.name} maxLength={120} required
+        <div className="vf-catalog-model-name">
+          <label htmlFor={nameId}>Назва моделі</label>
+          <Input id={nameId} name="name" value={draft.name ?? model.name} maxLength={120} required
             onChange={(event) => change('name', event.target.value)} />
-        </label>
+        </div>
         <h3>Спільні мірки</h3>
         <p>Застосовуються до всіх кольорів моделі. Для кожного розміру заповніть обидва значення або залиште їх порожніми.</p>
         <table className="vf-catalog-measurements" aria-label="Спільні мірки за розмірами">
@@ -87,10 +89,10 @@ export function ModelEditor({ model, onSaved }: {
               return (
                 <tr key={size}>
                   <th scope="row">{size}</th>
-                  <td><input type="number" step="any" min={0} inputMode="decimal" name={`${size}-width`}
+                  <td><Input type="number" step="any" min={0} inputMode="decimal" name={`${size}-width`}
                     aria-label={`Ширина, ${size}, см`} value={draft[`${size}-width`] ?? measurement?.widthCm ?? ''}
                     onChange={(event) => change(`${size}-width`, event.target.value)} /></td>
-                  <td><input type="number" step="any" min={0} inputMode="decimal" name={`${size}-length`}
+                  <td><Input type="number" step="any" min={0} inputMode="decimal" name={`${size}-length`}
                     aria-label={`Довжина, ${size}, см`} value={draft[`${size}-length`] ?? measurement?.lengthCm ?? ''}
                     onChange={(event) => change(`${size}-length`, event.target.value)} /></td>
                 </tr>
@@ -100,9 +102,9 @@ export function ModelEditor({ model, onSaved }: {
         </table>
       </fieldset>
       {error && <p role="alert">{error}</p>}
-      <button type="submit" className="vf-catalog-primary" disabled={saving || Object.keys(draft).length === 0}>
+      <Button type="submit" variant="primary" icon="check" disabled={saving || Object.keys(draft).length === 0}>
         {saving ? 'Зберігаємо…' : 'Зберегти модель'}
-      </button>
+      </Button>
     </form>
   );
 }

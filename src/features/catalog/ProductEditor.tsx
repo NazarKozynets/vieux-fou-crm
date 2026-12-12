@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Button, Choice, Input, NumberInput, Textarea } from '../../shared/ui/controls';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { AdminApiError, adminFetch } from '../../shared/api/admin';
+import { Select } from '../../shared/ui/Select';
 import {
   categories,
   colorPattern,
@@ -20,6 +22,10 @@ interface Props {
   onCancel: () => void;
   onSaved: (product: AdminProduct) => void;
 }
+
+const categoryRequired = 'Оберіть категорію.';
+const categoryOptions = (Object.keys(categories) as ProductInput['category'][])
+  .map((value) => ({ value, label: categories[value] }));
 
 function mergeUnchanged(draft: ProductInput, initial: AdminProduct, latest: AdminProduct) {
   const baseline = {
@@ -65,9 +71,19 @@ function saveError(error: unknown): string {
 export function ProductEditor({ product, latest, modelId, models, onCancel, onSaved }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   const pending = useRef<AbortController | null>(null);
+  const fieldId = useId();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [selectedModel, setSelectedModel] = useState(modelId ?? product?.modelId ?? '');
+  const [category, setCategory] = useState(product?.category ?? '');
+  const [price, setPrice] = useState(product ? String(product.price) : '');
+  const modelOptions = models.map(({ id, name }) => ({ value: id, label: name }));
+  if (selectedModel && !modelOptions.some(({ value }) => value === selectedModel)) {
+    modelOptions.unshift({ value: selectedModel, label: product?.modelName ?? 'Вибрана модель' });
+  }
+  if (!product?.modelId) {
+    modelOptions.unshift({ value: '', label: product ? 'Поточна модель' : 'Створити окрему модель' });
+  }
 
   useEffect(() => {
     title.current?.focus();
@@ -77,6 +93,11 @@ export function ProductEditor({ product, latest, modelId, models, onCancel, onSa
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending.current) return;
+    if (!category) {
+      setError(categoryRequired);
+      document.getElementById(`${fieldId}-category`)?.focus();
+      return;
+    }
 
     const data = new FormData(event.currentTarget);
     const text = (field: string) => String(data.get(field) ?? '').trim();
@@ -165,30 +186,22 @@ export function ProductEditor({ product, latest, modelId, models, onCancel, onSa
         {product ? 'Редагування кольору' : 'Новий колір'}
       </h2>
       <fieldset disabled={saving} className="vf-catalog-fields">
-        <label className="vf-catalog-full">
-          Модель
-          <select name="modelId" value={selectedModel} onChange={(event) => setSelectedModel(event.target.value)}>
-            {!product?.modelId && (
-              <option value="">{product ? 'Поточна модель' : 'Створити окрему модель'}</option>
-            )}
-            {selectedModel && !models.some((model) => model.id === selectedModel) && (
-              <option value={selectedModel}>{product?.modelName ?? 'Вибрана модель'}</option>
-            )}
-            {models.map((model) => <option value={model.id} key={model.id}>{model.name}</option>)}
-          </select>
-        </label>
-        <label>
-          Назва
-          <input
+        <Select className="vf-catalog-full" label="Модель" value={selectedModel}
+          options={modelOptions} onChange={setSelectedModel} disabled={saving} />
+        <div className="vf-catalog-field">
+          <label htmlFor={`${fieldId}-name`}>Назва</label>
+          <Input
+            id={`${fieldId}-name`}
             name="name"
             defaultValue={product?.name}
             maxLength={120}
             required
           />
-        </label>
-        <label>
-          URL-ідентифікатор
-          <input
+        </div>
+        <div className="vf-catalog-field">
+          <label htmlFor={`${fieldId}-slug`}>URL-ідентифікатор</label>
+          <Input
+            id={`${fieldId}-slug`}
             name="slug"
             autoCapitalize="off"
             spellCheck={false}
@@ -198,48 +211,41 @@ export function ProductEditor({ product, latest, modelId, models, onCancel, onSa
             title="Малі латинські літери, цифри й дефіси між словами"
             required
           />
-        </label>
-        <label>
-          Категорія
-          <select
-            name="category"
-            defaultValue={product?.category ?? ''}
-            required
-          >
-            <option value="" disabled>
-              Оберіть категорію
-            </option>
-            {Object.entries(categories).map(([key, label]) => (
-              <option value={key} key={key}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Ціна, ₴
-          <input
+        </div>
+        <Select inputId={`${fieldId}-category`} label="Категорія" name="category" value={category}
+          options={categoryOptions} placeholder="Оберіть категорію" required
+          invalid={error === categoryRequired} disabled={saving}
+          onChange={(value) => {
+            setCategory(value);
+            if (error === categoryRequired) setError('');
+          }} />
+        <div className="vf-catalog-field">
+          <label htmlFor={`${fieldId}-price`}>Ціна, ₴</label>
+          <NumberInput
+            id={`${fieldId}-price`}
             name="price"
-            type="number"
             min={0}
             max={maxPrice}
             step={1}
-            defaultValue={product?.price}
+            value={price}
+            onValueChange={setPrice}
             required
           />
-        </label>
-        <label>
-          Колір
-          <input
+        </div>
+        <div className="vf-catalog-field">
+          <label htmlFor={`${fieldId}-color`}>Колір</label>
+          <Input
+            id={`${fieldId}-color`}
             name="color"
             defaultValue={product?.color}
             maxLength={80}
             required
           />
-        </label>
-        <label>
-          HEX-код кольору
-          <input
+        </div>
+        <div className="vf-catalog-field">
+          <label htmlFor={`${fieldId}-color-hex`}>HEX-код кольору</label>
+          <Input
+            id={`${fieldId}-color-hex`}
             name="colorHex"
             placeholder="#20201f"
             defaultValue={product?.colorHex}
@@ -247,26 +253,21 @@ export function ProductEditor({ product, latest, modelId, models, onCancel, onSa
             maxLength={7}
             required
           />
-        </label>
+        </div>
         <fieldset className="vf-catalog-full">
           <legend>Розміри</legend>
           <div className="vf-catalog-sizes">
             {sizes.map((size) => (
-              <label key={size}>
-                <input
-                  type="checkbox"
-                  name="sizes"
-                  value={size}
-                  defaultChecked={product?.sizes.includes(size)}
-                />
+              <Choice key={size} name="sizes" value={size} defaultChecked={product?.sizes.includes(size)}>
                 {size}
-              </label>
+              </Choice>
             ))}
           </div>
         </fieldset>
-        <label className="vf-catalog-full">
-          Шлях до обкладинки
-          <input
+        <div className="vf-catalog-field vf-catalog-full">
+          <label htmlFor={`${fieldId}-image`}>Шлях до обкладинки</label>
+          <Input
+            id={`${fieldId}-image`}
             name="image"
             placeholder="/images/item.webp"
             autoCapitalize="off"
@@ -275,10 +276,11 @@ export function ProductEditor({ product, latest, modelId, models, onCancel, onSa
             maxLength={240}
             required
           />
-        </label>
-        <label className="vf-catalog-full">
-          Шляхи до фото галереї (по одному на рядок)
-          <textarea
+        </div>
+        <div className="vf-catalog-field vf-catalog-full">
+          <label htmlFor={`${fieldId}-images`}>Шляхи до фото галереї (по одному на рядок)</label>
+          <Textarea
+            id={`${fieldId}-images`}
             name="images"
             rows={3}
             autoCapitalize="off"
@@ -286,58 +288,56 @@ export function ProductEditor({ product, latest, modelId, models, onCancel, onSa
             defaultValue={product?.images?.join('\n')}
             maxLength={8 * 241}
           />
-        </label>
-        <label className="vf-catalog-full">
-          Опис
-          <textarea
+        </div>
+        <div className="vf-catalog-field vf-catalog-full">
+          <label htmlFor={`${fieldId}-description`}>Опис</label>
+          <Textarea
+            id={`${fieldId}-description`}
             name="description"
             rows={3}
             defaultValue={product?.description}
             maxLength={1000}
             required
           />
-        </label>
-        <label>
-          Склад
-          <textarea
+        </div>
+        <div className="vf-catalog-field">
+          <label htmlFor={`${fieldId}-composition`}>Склад</label>
+          <Textarea
+            id={`${fieldId}-composition`}
             name="composition"
             rows={3}
             defaultValue={product?.composition}
             maxLength={500}
             required
           />
-        </label>
-        <label>
-          Посадка
-          <textarea
+        </div>
+        <div className="vf-catalog-field">
+          <label htmlFor={`${fieldId}-fit`}>Посадка</label>
+          <Textarea
+            id={`${fieldId}-fit`}
             name="fit"
             rows={3}
             defaultValue={product?.fit}
             maxLength={500}
             required
           />
-        </label>
-        <label>
-          Позначка
-          <input name="tag" defaultValue={product?.tag} maxLength={60} />
-        </label>
-        <label className="vf-catalog-publish">
-          <input
-            type="checkbox"
-            name="active"
-            defaultChecked={product?.active ?? false}
-          />
+        </div>
+        <div className="vf-catalog-field">
+          <label htmlFor={`${fieldId}-tag`}>Позначка</label>
+          <Input id={`${fieldId}-tag`} name="tag" defaultValue={product?.tag} maxLength={60} />
+        </div>
+        <Choice kind="switch" name="active" defaultChecked={product?.active ?? false}>
           Опублікувати на вітрині
-        </label>
+        </Choice>
       </fieldset>
       {error && <p role="alert">{error}</p>}
       <div className="vf-catalog-actions">
-        <button type="submit" disabled={saving} className="vf-catalog-primary">
+        <Button type="submit" disabled={saving} variant="primary" icon="check">
           {saving ? 'Зберігаємо…' : 'Зберегти товар'}
-        </button>
-        <button type="button" disabled={saving} onClick={onCancel}>
+        </Button>
+        <Button type="button" disabled={saving} onClick={onCancel} icon="close">
           Скасувати
-        </button>
+        </Button>
       </div>
     </form>
   );

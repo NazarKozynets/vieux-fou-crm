@@ -1,3 +1,4 @@
+import { Button } from '../../shared/ui/controls';
 import { useEffect, useState } from 'react';
 import { adminFetch } from '../../shared/api/admin';
 import './overview.css';
@@ -50,12 +51,12 @@ export function OverviewPage() {
       {current?.type === 'error' && (
         <div className="vf-overview-feedback">
           <p role="alert">Не вдалося завантажити показники.</p>
-          <button
+          <Button
             type="button"
             onClick={() => setAttempt((previous) => previous + 1)}
           >
             Спробувати ще раз
-          </button>
+          </Button>
         </div>
       )}
 

@@ -1,6 +1,8 @@
+import { Button, Input } from '../../shared/ui/controls';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { adminFetch } from '../../shared/api/admin';
 import { useAdminRevision } from '../../shared/api/adminRevisions';
+import { Select } from '../../shared/ui/Select';
 import './notifications.css';
 
 const kinds = new Map([
@@ -12,6 +14,19 @@ const kinds = new Map([
   ['stock.sold_out', 'Товар закінчився'],
   ['stock.shortage', 'Нестача на складі'],
 ]);
+const kindOptions = [
+  { value: '', label: 'Усі типи' },
+  ...Array.from(kinds, ([value, label]) => ({ value, label })),
+];
+const readOptions = [
+  { value: '', label: 'Усі' },
+  { value: 'unread', label: 'Непрочитані' },
+  { value: 'read', label: 'Прочитані' },
+];
+const orderOptions = [
+  { value: 'newest', label: 'Спочатку нові' },
+  { value: 'oldest', label: 'Спочатку давні' },
+];
 const date = new Intl.DateTimeFormat('uk-UA', {
   dateStyle: 'medium',
   timeStyle: 'short',
@@ -133,41 +148,26 @@ export function NotificationsPage() {
         {snapshot && <p role="status">Непрочитані: {snapshot.data.unreadCount}</p>}
       </header>
       <div className="vf-notifications-controls">
-        <label>
-          Пошук
-          <input type="search" value={search} maxLength={100} onChange={(event) => {
+        <div className="vf-select">
+          <label htmlFor="vf-notifications-query">Пошук</label>
+          <Input id="vf-notifications-query" type="search" value={search} maxLength={100}
+            onClear={() => { setSearch(''); setPage(1); }} onChange={(event) => {
             setSearch(event.target.value);
             if (event.target.value.trim() !== q) setPage(1);
           }} />
-        </label>
-        <label>
-          Тип події
-          <select value={kind} onChange={(event) => { setKind(event.target.value); setPage(1); }}>
-            <option value="">Усі типи</option>
-            {Array.from(kinds, ([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </label>
-        <label>
-          Стан
-          <select value={read} onChange={(event) => { setRead(event.target.value); setPage(1); }}>
-            <option value="">Усі</option>
-            <option value="unread">Непрочитані</option>
-            <option value="read">Прочитані</option>
-          </select>
-        </label>
-        <label>
-          Порядок
-          <select value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }}>
-            <option value="newest">Спочатку нові</option>
-            <option value="oldest">Спочатку давні</option>
-          </select>
-        </label>
+        </div>
+        <Select label="Тип події" value={kind} options={kindOptions}
+          onChange={(value) => { setKind(value); setPage(1); }} />
+        <Select label="Стан" value={read} options={readOptions}
+          onChange={(value) => { setRead(value); setPage(1); }} />
+        <Select label="Порядок" value={sort} options={orderOptions}
+          onChange={(value) => { setSort(value); setPage(1); }} />
       </div>
       {!data && loading && <p role="status">Завантажуємо сповіщення…</p>}
       {failed && (
         <div>
           <p role="alert">Не вдалося завантажити сповіщення.</p>
-          <button type="button" onClick={() => setAttempt((value) => value + 1)}>Повторити</button>
+          <Button type="button" onClick={() => setAttempt((value) => value + 1)}>Повторити</Button>
         </div>
       )}
       {markError && <p role="alert">{markError}</p>}
@@ -188,13 +188,13 @@ export function NotificationsPage() {
                 <p>{item.message}</p>
               </div>
               {item.readAt === null && (
-                <button
+                <Button
                   type="button"
                   aria-disabled={!!marking}
                   onClick={(event) => void markRead(item.id, event.currentTarget)}
                 >
                   {marking === item.id ? 'Зберігаємо…' : 'Позначити прочитаним'}
-                </button>
+                </Button>
               )}
             </li>
           ))}
@@ -202,13 +202,13 @@ export function NotificationsPage() {
       )}
       {previous && pages > 1 && (
         <nav className="vf-notifications-pagination" aria-label="Сторінки сповіщень">
-          <button type="button" aria-disabled={prevDisabled} onClick={() => {
+          <Button type="button" aria-disabled={prevDisabled} onClick={() => {
             if (!prevDisabled) setPage(page - 1);
-          }}>Попередня</button>
+          }}>Попередня</Button>
           <span>Сторінка {page} з {pages}</span>
-          <button type="button" aria-disabled={nextDisabled} onClick={() => {
+          <Button type="button" aria-disabled={nextDisabled} onClick={() => {
             if (!nextDisabled) setPage(page + 1);
-          }}>Наступна</button>
+          }}>Наступна</Button>
         </nav>
       )}
     </section>

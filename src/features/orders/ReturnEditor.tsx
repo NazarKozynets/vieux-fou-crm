@@ -1,4 +1,5 @@
-import { useContext, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Button, NumberInput } from '../../shared/ui/controls';
+import { useContext, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { AdminApiError, adminFetch } from '../../shared/api/admin';
 import { useAdminRevision } from '../../shared/api/adminRevisions';
 import type { CatalogSnapshot } from '../catalog/catalog';
@@ -33,6 +34,7 @@ export function ReturnEditor({ order, path, locked, onSavingChange, onSaved, onR
 }) {
   const active = useRef<AbortController | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const fieldsId = useId();
   const pending = useContext(PendingOrderReturns);
   const [retry, setRetry] = useState(() => pending?.get(order.id));
   const [colors, setColors] = useState(new Map<string, string>());
@@ -154,33 +156,33 @@ export function ReturnEditor({ order, path, locked, onSavingChange, onSaved, onR
       <h3 ref={heading} tabIndex={-1}>Приймання повернення</h3>
       <p>На склад зараховуються придатні до продажу одиниці.</p>
       <form className="vf-orders-returns" onSubmit={submit}>
-        {lines.map(({ key, name, productId, size, received, sellable, remaining }) => (
+        {lines.map(({ key, name, productId, size, received, sellable, remaining }, index) => (
           <fieldset key={key}>
             <legend>{name} · {size}</legend>
             <p>{[colors.get(productId), productId].filter(Boolean).join(' · ')}</p>
             <p>Прийнято {received}, з них придатних {sellable}. Ще можна прийняти {remaining}.</p>
             {(remaining > 0 || drafts[key]) && (
               <div className="vf-orders-return-inputs">
-                <label>
-                  Придатні
-                  <input type="number" inputMode="numeric" min={0} max={remaining} step={1}
+                <div>
+                  <label htmlFor={`${fieldsId}-${index}-sellable`}>Придатні</label>
+                  <NumberInput id={`${fieldsId}-${index}-sellable`} inputMode="numeric" min={0} max={remaining} step={1}
                     value={drafts[key]?.sellable ?? ''} readOnly={!!retry || !eligible}
-                    onChange={(event) => change(key, 'sellable', event.target.value)} />
-                </label>
-                <label>
-                  Непридатні
-                  <input type="number" inputMode="numeric" min={0} max={remaining} step={1}
+                    onValueChange={(value) => change(key, 'sellable', value)} />
+                </div>
+                <div>
+                  <label htmlFor={`${fieldsId}-${index}-unsellable`}>Непридатні</label>
+                  <NumberInput id={`${fieldsId}-${index}-unsellable`} inputMode="numeric" min={0} max={remaining} step={1}
                     value={drafts[key]?.unsellable ?? ''} readOnly={!!retry || !eligible}
-                    onChange={(event) => change(key, 'unsellable', event.target.value)} />
-                </label>
+                    onValueChange={(value) => change(key, 'unsellable', value)} />
+                </div>
               </div>
             )}
           </fieldset>
         ))}
         {(hasRemaining || retry) && (
-          <button type="submit" aria-disabled={!canSubmit}>
+          <Button type="submit" variant="primary" icon="check" aria-disabled={!canSubmit}>
             {saving ? 'Приймаємо…' : retry ? 'Повторити приймання' : 'Підтвердити приймання'}
-          </button>
+          </Button>
         )}
       </form>
       {!eligible && <p role="alert">Оновлений стан замовлення не дозволяє прийняти повернення.</p>}

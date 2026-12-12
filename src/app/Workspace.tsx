@@ -1,3 +1,4 @@
+import { Button } from '../shared/ui/controls';
 import {
   Fragment,
   type MouseEvent,
@@ -120,14 +121,14 @@ export function Workspace({
           ))}
         </nav>
         <div className="vf-app-account">
-          <button
+          <Button
             className="vf-app-logout"
             type="button"
             disabled={loggingOut}
             onClick={onLogout}
           >
             {loggingOut ? 'Виходимо…' : 'Вийти'}
-          </button>
+          </Button>
         </div>
         {logoutFailed && (
           <p className="vf-app-logout-error" role="alert">

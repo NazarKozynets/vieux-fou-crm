@@ -225,7 +225,8 @@ describe('CRM session and navigation', () => {
     await waitFor(() => expect(sockets).toHaveLength(1));
     expect(sockets[0]?.url.pathname).toBe('/api/admin/realtime');
     act(() => sockets[0]?.onopen?.());
-    await user.selectOptions(screen.getByLabelText('Стан'), 'unread');
+    await user.click(screen.getByRole('combobox', { name: /^Стан/ }));
+    await user.click(screen.getByRole('option', { name: 'Непрочитані' }));
     await screen.findByText('Сповіщень за цими умовами немає.');
     expect(sockets).toHaveLength(1);
     expect(fetch).toHaveBeenCalledWith(

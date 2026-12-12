@@ -1,6 +1,8 @@
+import { Button, Icon, Input } from '../../shared/ui/controls';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { adminFetch } from '../../shared/api/admin';
 import { useAdminRevision } from '../../shared/api/adminRevisions';
+import { Select } from '../../shared/ui/Select';
 import { OrderDetailDialog } from './OrderDetailDialog';
 import { PaymentBadge } from './PaymentBadge';
 import {
@@ -26,6 +28,16 @@ const shortcuts: Array<Filters & { label: string }> = [
   { label: 'Оплачені', status: '', payment: 'paid' },
   { label: 'До відправлення', status: 'ready', payment: '' },
 ];
+const statuses = [
+  { value: '' as const, label: 'Усі статуси' },
+  ...(Object.keys(fulfillmentLabels) as FulfillmentStatus[])
+    .map((value) => ({ value, label: fulfillmentLabels[value] })),
+];
+const payments = [
+  { value: '', label: 'Усі платежі' },
+  { value: 'paid', label: 'Оплачено' },
+  { value: 'unpaid', label: 'Не оплачено' },
+] as const;
 
 interface PageRequest {
   path: string;
@@ -135,65 +147,41 @@ export function OrdersPage() {
         Замовлення
       </h1>
 
-      <label className="vf-orders-search">
-        <input
+      <div className="vf-orders-search">
+        <Input
           type="search"
           aria-label="Пошук замовлення"
           placeholder="Пошук замовлення"
           autoComplete="off"
           maxLength={100}
           value={search}
+          onClear={() => { setSearch(''); setPage(1); }}
           onChange={(event) => {
             setSearch(event.target.value);
             if (event.target.value.trim() !== q) setPage(1);
           }}
         />
-      </label>
+      </div>
 
       <div className="vf-orders-filters" role="group" aria-label="Фільтри замовлень">
         {shortcuts.map((choice) => (
-          <button
+          <Button
             key={choice.label}
             type="button"
             aria-pressed={choice.status === filters.status && choice.payment === filters.payment}
             onClick={() => selectFilters(choice)}
           >
             {choice.label}
-          </button>
+          </Button>
         ))}
 
         <details className="vf-orders-more-filters">
-          <summary>Фільтри</summary>
+          <summary className="vf-button vf-summary">Фільтри <Icon name="chevron" /></summary>
           <div>
-            <label>
-              Статус
-              <select
-                value={filters.status}
-                onChange={(event) =>
-                  selectFilters({ ...filters, status: event.target.value as Filters['status'] })
-                }
-              >
-                <option value="">Усі статуси</option>
-                {Object.entries(fulfillmentLabels).map(([status, label]) => (
-                  <option key={status} value={status}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Оплата
-              <select
-                value={filters.payment}
-                onChange={(event) =>
-                  selectFilters({ ...filters, payment: event.target.value as PaymentFilter })
-                }
-              >
-                <option value="">Усі платежі</option>
-                <option value="paid">Оплачено</option>
-                <option value="unpaid">Не оплачено</option>
-              </select>
-            </label>
+            <Select label="Статус" value={filters.status} options={statuses}
+              onChange={(status) => selectFilters({ ...filters, status })} />
+            <Select label="Оплата" value={filters.payment} options={payments}
+              onChange={(payment) => selectFilters({ ...filters, payment })} />
           </div>
         </details>
       </div>
@@ -203,9 +191,9 @@ export function OrdersPage() {
         {failed && (
           <div className="vf-orders-feedback">
             <p role="alert">Не вдалося завантажити замовлення.</p>
-            <button type="button" onClick={refresh}>
+            <Button type="button" onClick={refresh}>
               Спробувати ще раз
-            </button>
+            </Button>
           </div>
         )}
         {current && current.items.length === 0 && (
@@ -242,7 +230,7 @@ export function OrdersPage() {
               {data.items.map((order) => (
                 <tr key={order.id} role="row">
                   <td className="vf-orders-number" role="cell">
-                    <button
+                    <Button
                       type="button"
                       aria-label={'Відкрити замовлення ' + order.number}
                       aria-haspopup="dialog"
@@ -252,7 +240,7 @@ export function OrdersPage() {
                       }}
                     >
                       {order.number}
-                    </button>
+                    </Button>
                   </td>
                   <td role="cell">{order.customerName}</td>
                   <td role="cell">
@@ -312,7 +300,7 @@ function Pagination({
       </p>
       {pages > 1 && (
         <div>
-          <button
+          <Button
             type="button"
             aria-disabled={previousDisabled}
             onClick={() => {
@@ -320,8 +308,8 @@ function Pagination({
             }}
           >
             Попередня
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             aria-disabled={nextDisabled}
             onClick={() => {
@@ -329,7 +317,7 @@ function Pagination({
             }}
           >
             Наступна
-          </button>
+          </Button>
         </div>
       )}
     </nav>
