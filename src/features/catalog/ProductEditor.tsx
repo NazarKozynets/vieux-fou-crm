@@ -185,7 +185,7 @@ export function ProductEditor({ product, latest, modelId, models, onCancel, onSa
 
   function cancel() {
     const confirmation = dialog.current;
-    if (product || !confirmation || (fields === initial.fields && !initial.stored)) {
+    if (product || !confirmation || (fields === initial.fields && !initial.stored && !photosBusy.current)) {
       onCancel();
       return;
     }
@@ -524,6 +524,7 @@ export function ProductEditor({ product, latest, modelId, models, onCancel, onSa
           onCancel={(event) => { event.preventDefault(); continueEditing(); }}>
           <h2 id={`${fieldId}-draft-dialog-title`}>Вийти з чернетки?</h2>
           <p>Збережену чернетку можна відкрити знову в цьому браузері.</p>
+          {uploading && <p role="status">Дочекайтеся завантаження всіх фото, щоб зберегти їх у чернетці.</p>}
           {(draftStatus === 'conflict' || draftStatus === 'unavailable') && (
             <p role="alert">{draftMessages[draftStatus]}</p>
           )}
@@ -534,8 +535,8 @@ export function ProductEditor({ product, latest, modelId, models, onCancel, onSa
             ) : (
               <Button onClick={() => { if (persistDraft(null) === 'saved') onCancel(); }}>Видалити чернетку</Button>
             )}
-            <Button variant="primary" onClick={() => {
-              if (persistDraft(JSON.stringify(currentFields.current)) === 'saved') onCancel();
+            <Button variant="primary" disabled={uploading} onClick={() => {
+              if (!photosBusy.current && persistDraft(JSON.stringify(currentFields.current)) === 'saved') onCancel();
             }}>Вийти й зберегти чернетку</Button>
           </div>
         </dialog>

@@ -127,6 +127,10 @@ it('creates a draft ZIP with photo paths and initial stock only for selected siz
   expect(save.disabled).toBe(true);
   await user.click(save);
   expect(fetch.mock.calls.some(([url, init]) => url === '/api/admin/catalog' && init?.method === 'POST')).toBe(false);
+  await user.click(screen.getByRole('button', { name: 'Скасувати' }));
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Вийти й зберегти чернетку' }).disabled).toBe(true);
+  expect(screen.getByText('Дочекайтеся завантаження всіх фото, щоб зберегти їх у чернетці.')).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Продовжити редагування' }));
   releaseCover();
   expect((await screen.findByRole('button', { name: 'Фото 1, обкладинка' })).querySelector('img')?.getAttribute('src'))
     .toBe(uploadedCover);

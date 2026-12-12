@@ -19,7 +19,7 @@
           "200": {
             "headers": {
               "Set-Cookie": {
-                "description": "Admin session cookie",
+                "description": "Admin and image preview session cookies",
                 "schema": {
                   "type": "string"
                 }
@@ -115,6 +115,14 @@
         "parameters": [],
         "responses": {
           "200": {
+            "headers": {
+              "Set-Cookie": {
+                "description": "Catalog image preview session",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "description": "",
             "content": {
               "application/json": {
@@ -172,7 +180,7 @@
           "204": {
             "headers": {
               "Set-Cookie": {
-                "description": "Clears the admin session",
+                "description": "Clears both admin session cookies",
                 "schema": {
                   "type": "string"
                 }
@@ -1091,6 +1099,145 @@
             "cookie": []
           }
         ],
+        "tags": [
+          "Admin catalog"
+        ]
+      }
+    },
+    "/api/admin/catalog-images": {
+      "post": {
+        "description": "Upload one still WebP of at most 5 MiB and 24 megapixels. The total multipart body may use up to 16 KiB more than the file limit. The photo becomes public when referenced by a published product.",
+        "operationId": "uploadCatalogImage",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "image"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              },
+              "encoding": {
+                "image": {
+                  "contentType": "image/webp"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "headers": {
+              "Set-Cookie": {
+                "description": "Catalog image preview session",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogImageUploadResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "",
         "tags": [
           "Admin catalog"
         ]
@@ -2445,7 +2592,7 @@
           },
           "image": {
             "type": "string",
-            "pattern": "^\\/images\\/(?:[A-Za-z0-9_-]+\\/)*[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*\\.(?:avif|gif|jpe?g|png|webp)$",
+            "pattern": "(?:^\\/images\\/(?:[A-Za-z0-9_-]+\\/)*[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*\\.(?:avif|gif|jpe?g|png|webp)$|^\\/api\\/catalog-images\\/([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\\.webp$)",
             "maxLength": 240,
             "example": "/images/item.webp"
           },
@@ -2454,7 +2601,7 @@
             "items": {
               "type": "string",
               "maxLength": 240,
-              "pattern": "^\\/images\\/(?:[A-Za-z0-9_-]+\\/)*[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*\\.(?:avif|gif|jpe?g|png|webp)$"
+              "pattern": "(?:^\\/images\\/(?:[A-Za-z0-9_-]+\\/)*[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*\\.(?:avif|gif|jpe?g|png|webp)$|^\\/api\\/catalog-images\\/([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\\.webp$)"
             },
             "maxItems": 8,
             "uniqueItems": true
@@ -2566,7 +2713,7 @@
           },
           "image": {
             "type": "string",
-            "pattern": "^\\/images\\/(?:[A-Za-z0-9_-]+\\/)*[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*\\.(?:avif|gif|jpe?g|png|webp)$",
+            "pattern": "(?:^\\/images\\/(?:[A-Za-z0-9_-]+\\/)*[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*\\.(?:avif|gif|jpe?g|png|webp)$|^\\/api\\/catalog-images\\/([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\\.webp$)",
             "maxLength": 240,
             "example": "/images/item.webp"
           },
@@ -2575,7 +2722,7 @@
             "items": {
               "type": "string",
               "maxLength": 240,
-              "pattern": "^\\/images\\/(?:[A-Za-z0-9_-]+\\/)*[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*\\.(?:avif|gif|jpe?g|png|webp)$"
+              "pattern": "(?:^\\/images\\/(?:[A-Za-z0-9_-]+\\/)*[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*\\.(?:avif|gif|jpe?g|png|webp)$|^\\/api\\/catalog-images\\/([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\\.webp$)"
             },
             "maxItems": 8,
             "uniqueItems": true
@@ -2633,6 +2780,18 @@
           "fit",
           "sizes",
           "active"
+        ]
+      },
+      "CatalogImageUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^\\/api\\/catalog-images\\/([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\\.webp$"
+          }
+        },
+        "required": [
+          "path"
         ]
       },
       "InventoryPositionDto": {
