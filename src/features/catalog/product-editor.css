@@ -4,6 +4,17 @@
 }
 
 .vf-product-editor {
+  --vf-chrome: #202024;
+  --vf-stroke: #3c3a42;
+  --vf-input: #27272c;
+  --vf-muted: #c0b9be;
+  --vf-control-surface: #2b2a30;
+  --vf-control-hover: #36343b;
+  --vf-control-outline: #625c66;
+  --vf-control-menu: #2b2a30;
+  --vf-control-selected: #5b3b46;
+  --vf-accent: #734856;
+  --vf-accent-stroke: #a06e7a;
   --vf-control-height: 41px;
   --vf-control-inset: 12px;
   container: vf-product / inline-size;
@@ -71,8 +82,9 @@
 
 .vf-product-fields {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  align-items: stretch;
   gap: clamp(12px, 1.1vw, 16px);
 }
 
@@ -82,6 +94,11 @@
   border: 1px solid var(--vf-stroke);
   border-radius: 13px;
   background: var(--vf-chrome);
+}
+
+.vf-product-photo-card {
+  display: flex;
+  flex-direction: column;
 }
 
 .vf-product-editor .vf-product-card h2 {
@@ -305,6 +322,7 @@
 @container vf-product (max-width: 860px) {
   .vf-product-fields {
     grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
   }
 
   .vf-product-editor .vf-product-heading-title :is(h1, h2) {

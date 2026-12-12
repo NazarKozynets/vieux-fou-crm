@@ -14,11 +14,21 @@
   font-size: inherit;
 }
 
+.vf-photo-picker:not(:has(.vf-photo-preview)) {
+  flex: 1;
+  grid-template-rows: 1fr;
+  align-content: stretch;
+}
+
 .vf-photo-picker:not(:has(.vf-photo-preview)) .vf-photo-upload {
   justify-self: stretch;
   min-height: 128px;
   flex-direction: column;
   gap: 10px;
+}
+
+.vf-photo-picker:not(:has(.vf-photo-preview)) .vf-photo-upload:not(:disabled, :hover) {
+  background: var(--vf-input);
 }
 
 .vf-photo-picker .vf-photo-upload:disabled { color: var(--vf-muted); }
