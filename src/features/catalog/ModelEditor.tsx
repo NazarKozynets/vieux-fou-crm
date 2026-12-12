@@ -1,4 +1,5 @@
 import { Button, Input } from '../../shared/ui/controls';
+import { FieldLabel } from '../../shared/ui/FieldLabel';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { AdminApiError, adminFetch } from '../../shared/api/admin';
 import { sizes, type CatalogModel, type SizeMeasurement } from './catalog';
@@ -73,15 +74,19 @@ export function ModelEditor({ model, onSaved }: {
     <form className="vf-catalog-editor vf-catalog-model-form" onSubmit={submit}>
       <fieldset disabled={saving}>
         <div className="vf-catalog-model-name">
-          <label htmlFor={nameId}>Назва моделі</label>
-          <Input id={nameId} name="name" value={draft.name ?? model.name} maxLength={120} required
+          <FieldLabel htmlFor={nameId} help="Введіть спільну назву моделі для всіх її кольорів.">Назва моделі</FieldLabel>
+          <Input id={nameId} name="name" placeholder="Футболка Le Fou" value={draft.name ?? model.name} maxLength={120} required
             onChange={(event) => change('name', event.target.value)} />
         </div>
         <h3>Спільні мірки</h3>
         <p>Застосовуються до всіх кольорів моделі. Для кожного розміру заповніть обидва значення або залиште їх порожніми.</p>
         <table className="vf-catalog-measurements" aria-label="Спільні мірки за розмірами">
           <thead>
-            <tr><th scope="col">Розмір</th><th scope="col">Ширина, см</th><th scope="col">Довжина, см</th></tr>
+            <tr>
+              <th scope="col">Розмір</th>
+              <th scope="col"><FieldLabel help="Введіть ширину виробу в сантиметрах.">Ширина, см</FieldLabel></th>
+              <th scope="col"><FieldLabel help="Введіть довжину виробу в сантиметрах.">Довжина, см</FieldLabel></th>
+            </tr>
           </thead>
           <tbody>
             {sizes.map((size) => {
@@ -89,10 +94,10 @@ export function ModelEditor({ model, onSaved }: {
               return (
                 <tr key={size}>
                   <th scope="row">{size}</th>
-                  <td><Input type="number" step="any" min={0} inputMode="decimal" name={`${size}-width`}
+                  <td><Input type="number" step="any" min={0} inputMode="decimal" name={`${size}-width`} placeholder="52"
                     aria-label={`Ширина, ${size}, см`} value={draft[`${size}-width`] ?? measurement?.widthCm ?? ''}
                     onChange={(event) => change(`${size}-width`, event.target.value)} /></td>
-                  <td><Input type="number" step="any" min={0} inputMode="decimal" name={`${size}-length`}
+                  <td><Input type="number" step="any" min={0} inputMode="decimal" name={`${size}-length`} placeholder="70"
                     aria-label={`Довжина, ${size}, см`} value={draft[`${size}-length`] ?? measurement?.lengthCm ?? ''}
                     onChange={(event) => change(`${size}-length`, event.target.value)} /></td>
                 </tr>

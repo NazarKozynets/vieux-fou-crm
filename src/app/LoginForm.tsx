@@ -1,4 +1,5 @@
 import { Button, Input } from '../shared/ui/controls';
+import { FieldLabel } from '../shared/ui/FieldLabel';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { AdminApiError, adminFetch } from '../shared/api/admin';
 
@@ -79,11 +80,12 @@ export function LoginForm({
       </h1>
       {expired && <p role="status">Сеанс завершився. Увійдіть ще раз.</p>}
       <form className="vf-auth-form" onSubmit={login}>
-        <label htmlFor="owner-password">Пароль</label>
+        <FieldLabel htmlFor="owner-password" help="Введіть пароль облікового запису власника CRM.">Пароль</FieldLabel>
         <Input
           id="owner-password"
           name="password"
           type="password"
+          placeholder="Введіть пароль"
           autoComplete="current-password"
           required
           readOnly={pending}

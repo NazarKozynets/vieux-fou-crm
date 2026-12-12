@@ -1,4 +1,5 @@
 import { Button, Input } from '../../shared/ui/controls';
+import { FieldLabel } from '../../shared/ui/FieldLabel';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { AdminApiError, adminFetch } from '../../shared/api/admin';
 import { useAdminRevision } from '../../shared/api/adminRevisions';
@@ -377,6 +378,7 @@ function FulfillmentEditor({
           <fieldset disabled={saving || needsReload}>
             {available.length > 0 && (
               <Select className="vf-orders-status-select" label="Новий статус"
+                help="Оберіть наступний етап обробки або залиште поточний статус замовлення."
                 value={status && !available.includes(status) ? '' : status}
                 disabled={saving || needsReload}
                 onChange={onStatusChange}
@@ -387,10 +389,11 @@ function FulfillmentEditor({
             )}
             {canEditTracking && (
               <div className="vf-orders-tracking">
-                <label htmlFor={trackingId}>Номер ТТН</label>
+                <FieldLabel htmlFor={trackingId} help="Введіть номер накладної, який надав перевізник.">Номер ТТН</FieldLabel>
                 <Input
                   id={trackingId}
                   type="text"
+                  placeholder="20450000000000"
                   value={tracking}
                   onChange={(event) => onTrackingChange(event.target.value)}
                   autoComplete="off"

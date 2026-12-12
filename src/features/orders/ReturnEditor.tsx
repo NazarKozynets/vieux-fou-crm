@@ -1,4 +1,5 @@
 import { Button, NumberInput } from '../../shared/ui/controls';
+import { FieldLabel } from '../../shared/ui/FieldLabel';
 import { useContext, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { AdminApiError, adminFetch } from '../../shared/api/admin';
 import { useAdminRevision } from '../../shared/api/adminRevisions';
@@ -164,14 +165,18 @@ export function ReturnEditor({ order, path, locked, onSavingChange, onSaved, onR
             {(remaining > 0 || drafts[key]) && (
               <div className="vf-orders-return-inputs">
                 <div>
-                  <label htmlFor={`${fieldsId}-${index}-sellable`}>Придатні</label>
+                  <FieldLabel htmlFor={`${fieldsId}-${index}-sellable`}
+                    help="Вкажіть, скільки одиниць після перевірки можна повернути в продаж.">Придатні</FieldLabel>
                   <NumberInput id={`${fieldsId}-${index}-sellable`} inputMode="numeric" min={0} max={remaining} step={1}
+                    placeholder="0"
                     value={drafts[key]?.sellable ?? ''} readOnly={!!retry || !eligible}
                     onValueChange={(value) => change(key, 'sellable', value)} />
                 </div>
                 <div>
-                  <label htmlFor={`${fieldsId}-${index}-unsellable`}>Непридатні</label>
+                  <FieldLabel htmlFor={`${fieldsId}-${index}-unsellable`}
+                    help="Вкажіть кількість прийнятих одиниць, непридатних до продажу.">Непридатні</FieldLabel>
                   <NumberInput id={`${fieldsId}-${index}-unsellable`} inputMode="numeric" min={0} max={remaining} step={1}
+                    placeholder="0"
                     value={drafts[key]?.unsellable ?? ''} readOnly={!!retry || !eligible}
                     onValueChange={(value) => change(key, 'unsellable', value)} />
                 </div>

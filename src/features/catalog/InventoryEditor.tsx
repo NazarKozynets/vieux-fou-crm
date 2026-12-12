@@ -1,4 +1,5 @@
 import { Button, NumberInput } from '../../shared/ui/controls';
+import { FieldLabel } from '../../shared/ui/FieldLabel';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { AdminApiError, adminFetch } from '../../shared/api/admin';
 import { useAdminRevision } from '../../shared/api/adminRevisions';
@@ -66,7 +67,12 @@ export function InventoryEditor({ product }: { product: AdminProduct }) {
       {positions && (
         <table className="vf-catalog-stock" aria-label={`Залишки, ${product.color}`}>
           <thead>
-            <tr><th scope="col">Розмір</th><th scope="col">Фізично</th><th scope="col">Резерв</th><th scope="col">Доступно</th></tr>
+            <tr>
+              <th scope="col">Розмір</th>
+              <th scope="col"><FieldLabel help="Введіть повний фізичний залишок, включно з резервом.">Фізично</FieldLabel></th>
+              <th scope="col">Резерв</th>
+              <th scope="col">Доступно</th>
+            </tr>
           </thead>
           <tbody>
             {sizes.map((size) => (
@@ -143,7 +149,7 @@ function InventoryRow({ size, position, listed, path, onSaved, onRefresh }: {
         <td>
           <span>{position ? position.physical ?? 'Не налаштовано' : '—'}</span>
           <form className="vf-catalog-stock-edit" onSubmit={submit}>
-            <NumberInput ref={input} min={0} max={maxPhysical} step={1} inputMode="numeric"
+            <NumberInput ref={input} min={0} max={maxPhysical} step={1} inputMode="numeric" placeholder="0"
               aria-label={`Фізична кількість, ${size}`} aria-describedby={feedbackId}
               value={draft?.physical ?? position?.physical ?? ''} readOnly={saving || unavailable}
               onValueChange={(physical) => {

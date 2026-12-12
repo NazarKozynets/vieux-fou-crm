@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Icon } from './controls';
+import { FieldHelp } from './FieldLabel';
 
 interface Option<Value extends string> {
   value: Value;
@@ -8,6 +9,7 @@ interface Option<Value extends string> {
 
 interface SelectProps<Value extends string> {
   label: string;
+  help?: string;
   value: Value | '';
   options: readonly Option<Value>[];
   onChange: (value: Value) => void;
@@ -39,7 +41,7 @@ function placeMenu(button: HTMLButtonElement, menu: HTMLUListElement) {
 }
 
 export function Select<Value extends string>({
-  label, value, options, onChange, name, placeholder = 'Оберіть варіант', disabled, required,
+  label, help, value, options, onChange, name, placeholder = 'Оберіть варіант', disabled, required,
   invalid, className, inputId,
 }: SelectProps<Value>) {
   const id = useId();
@@ -152,7 +154,10 @@ export function Select<Value extends string>({
 
   return (
     <div className={`vf-select${className ? ` ${className}` : ''}`}>
-      <span id={`${id}-label`}>{label}</span>
+      <div className="vf-field-label">
+        <span id={`${id}-label`}>{label}</span>
+        {help && <FieldHelp name={label} text={help} />}
+      </div>
       <button ref={trigger} id={inputId} type="button" className="vf-button vf-select-trigger"
         role="combobox" disabled={disabled || options.length === 0}
         aria-labelledby={`${id}-label ${id}-value`} aria-controls={`${id}-options`}

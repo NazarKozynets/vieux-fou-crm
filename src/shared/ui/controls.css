@@ -145,6 +145,52 @@ details[open] > .vf-summary .vf-icon-chevron { transform: rotate(180deg); }
 .vf-input-control:has(input[aria-invalid='true']) > .vf-input-clear { display: none; }
 .vf-input-error { color: var(--vf-error); }
 .vf-control-error { flex-basis: 100%; color: var(--vf-error); font-size: 12px; }
+.vf-field-label {
+  position: relative;
+  inset-block-start: -1px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.vf-field-help {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--vf-muted);
+  background: transparent;
+  cursor: help;
+}
+
+.vf-field-help:is(:hover, :focus-visible) { color: var(--vf-ink); }
+
+.vf-field-tooltip {
+  position: fixed;
+  z-index: 6;
+  inset: auto;
+  width: max-content;
+  max-width: min(18rem, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--vf-control-outline);
+  border-radius: 9px;
+  color: var(--vf-ink);
+  background: var(--vf-control-menu);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+  font: 400 13px/1.5 var(--vf-ui);
+  overflow-wrap: anywhere;
+}
+
+.vf-field-tooltip[hidden] { display: none; }
+
 .vf-input-prefix { color: var(--vf-muted); }
 .vf-input-clear {
   flex: none;
@@ -380,6 +426,43 @@ details[open] > .vf-summary .vf-icon-chevron { transform: rotate(180deg); }
   background: currentColor;
   transform: rotate(45deg);
   content: '';
+}
+
+.vf-icon-info::before {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font: 700 10px/1 var(--vf-ui);
+  content: 'i';
+}
+
+.vf-icon-upload {
+  background: linear-gradient(currentColor, currentColor) center 2px / 2px 10px no-repeat;
+}
+
+.vf-icon-upload::before,
+.vf-icon-upload::after {
+  position: absolute;
+  border: solid currentColor;
+  content: '';
+}
+
+.vf-icon-upload::before {
+  inset: 2px auto auto 4.5px;
+  width: 7px;
+  height: 7px;
+  border-width: 2px 0 0 2px;
+  transform: rotate(45deg);
+}
+
+.vf-icon-upload::after {
+  inset: auto 1px 0;
+  height: 5px;
+  border-width: 0 2px 2px;
+  border-radius: 0 0 2px 2px;
 }
 
 @media (max-width: 680px), (pointer: coarse) {

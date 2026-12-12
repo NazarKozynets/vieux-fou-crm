@@ -1,4 +1,5 @@
 import { Button, Icon, Input } from '../../shared/ui/controls';
+import { FieldLabel } from '../../shared/ui/FieldLabel';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { adminFetch } from '../../shared/api/admin';
 import { useAdminRevision } from '../../shared/api/adminRevisions';
@@ -148,10 +149,13 @@ export function OrdersPage() {
       </h1>
 
       <div className="vf-orders-search">
+        <FieldLabel htmlFor="vf-orders-query" help="Знайдіть замовлення за номером, даними покупця або ТТН.">
+          Пошук замовлення
+        </FieldLabel>
         <Input
+          id="vf-orders-query"
           type="search"
-          aria-label="Пошук замовлення"
-          placeholder="Пошук замовлення"
+          placeholder="Номер, ім’я або телефон"
           autoComplete="off"
           maxLength={100}
           value={search}
@@ -178,9 +182,11 @@ export function OrdersPage() {
         <details className="vf-orders-more-filters">
           <summary className="vf-button vf-summary">Фільтри <Icon name="chevron" /></summary>
           <div>
-            <Select label="Статус" value={filters.status} options={statuses}
+            <Select label="Статус" help="Оберіть етап обробки, за яким потрібно відфільтрувати замовлення."
+              value={filters.status} options={statuses}
               onChange={(status) => selectFilters({ ...filters, status })} />
-            <Select label="Оплата" value={filters.payment} options={payments}
+            <Select label="Оплата" help="Оберіть потрібний стан оплати."
+              value={filters.payment} options={payments}
               onChange={(payment) => selectFilters({ ...filters, payment })} />
           </div>
         </details>

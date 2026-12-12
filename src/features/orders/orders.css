@@ -18,6 +18,8 @@
 
 .vf-orders-page .vf-orders-search {
   grid-area: search;
+  display: grid;
+  gap: 5px;
   min-width: 0;
 }
 
@@ -26,6 +28,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
+  align-self: end;
   gap: 6px;
 }
 
@@ -43,6 +46,25 @@
   border: 1px solid var(--vf-stroke);
   border-radius: var(--vf-radius);
   background: var(--vf-chrome);
+}
+
+@supports selector(details::details-content) {
+  @media (prefers-reduced-motion: no-preference) {
+    .vf-orders-more-filters::details-content {
+      transition: content-visibility 160ms allow-discrete;
+    }
+
+    .vf-orders-more-filters > div {
+      opacity: 0;
+      translate: 0 -4px;
+      transition: opacity 160ms ease, translate 160ms ease;
+    }
+
+    .vf-orders-more-filters[open] > div {
+      opacity: 1;
+      translate: none;
+    }
+  }
 }
 
 .vf-orders-page .vf-orders-edit label {
