@@ -14,11 +14,18 @@ export const maxPrice = 1_000_000;
 export const maxInitialStock = 2_147_483_647;
 export const maxGalleryImages = 8;
 export const maxImagePathLength = 240;
-const imagePath =
+const legacyImagePath =
   /^\/images\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:avif|gif|jpe?g|png|webp)$/;
+const uploadedImagePath =
+  /^\/api\/catalog-images\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.webp$/;
 
 export function isImagePath(path: string) {
-  return path.length <= maxImagePathLength && imagePath.test(path);
+  return path.length <= maxImagePathLength && (legacyImagePath.test(path) || uploadedImagePath.test(path));
+}
+
+export function uniqueProductPhotos(paths: readonly unknown[]) {
+  const valid = paths.filter((path): path is string => typeof path === 'string' && isImagePath(path));
+  return [...new Set(valid)].slice(0, maxGalleryImages + 1);
 }
 
 export interface ProductInput {

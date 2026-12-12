@@ -1,6 +1,7 @@
-import { Button, Choice, Icon, Input, NumberInput, Textarea } from '../../shared/ui/controls';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { AdminApiError, adminFetch } from '../../shared/api/admin';
+import { Button, Choice, Icon, Input, NumberInput, Textarea } from '../../shared/ui/controls';
+import { FieldHelp, FieldLabel } from '../../shared/ui/FieldLabel';
 import { Select } from '../../shared/ui/Select';
 import {
   categories,
@@ -15,8 +16,8 @@ import {
   type CatalogModel,
   type ProductCreateInput,
   type ProductInput,
-  type Size,
 } from './catalog';
+import { initialProductFields, writeProductDraft, type DraftStorageResult, type ProductFields } from './productDraft';
 import { ProductPhotos } from './ProductPhotos';
 import './product-editor.css';
 
@@ -30,30 +31,66 @@ interface Props {
 }
 
 const categoryRequired = 'Оберіть категорію.';
+const photoRequired = 'Додайте щонайменше одне фото товару.';
 const categoryOptions = (Object.keys(categories) as ProductInput['category'][])
   .map((value) => ({ value, label: categories[value] }));
-
 const requiredTextFields = ['name', 'color', 'description', 'composition', 'fit'] as const;
 const validHex = new RegExp(`^${colorPattern}$`);
+const disclosureAnimations = new WeakMap<HTMLDetailsElement, { animation: Animation; opening: boolean }>();
+
+function setDisclosureOpen(details: HTMLDetailsElement, open: boolean) {
+  const running = disclosureAnimations.get(details);
+  if (running) {
+    disclosureAnimations.delete(details);
+    running.animation.cancel();
+    details.removeAttribute('data-animating');
+  }
+  details.open = open;
+}
+
+function animateDisclosure(event: MouseEvent<HTMLElement>) {
+  const summary = event.currentTarget;
+  const details = summary.closest('details');
+  if (!details) return;
+  const running = disclosureAnimations.get(details);
+  const opening = !(running?.opening ?? details.open);
+  if (typeof details.animate !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (running) {
+      event.preventDefault();
+      setDisclosureOpen(details, opening);
+    }
+    return;
+  }
+
+  event.preventDefault();
+  const start = details.getBoundingClientRect().height;
+  // Keep the contents available for measurement and for the closing animation.
+  setDisclosureOpen(details, true);
+  const end = (opening ? details : summary).getBoundingClientRect().height;
+  details.setAttribute('data-animating', '');
+  const animation = details.animate([
+    { height: `${start}px` },
+    { height: `${end}px` },
+  ], { duration: 180, easing: 'ease', fill: 'forwards' });
+  disclosureAnimations.set(details, { animation, opening });
+  animation.onfinish = () => {
+    if (disclosureAnimations.get(details)?.animation === animation) setDisclosureOpen(details, opening);
+  };
+}
 
 function revealField(field: HTMLElement) {
   const details = field.closest('details');
-  if (details) details.open = true;
+  if (details) setDisclosureOpen(details, true);
 }
 
 function mergeUnchanged(draft: ProductInput, initial: AdminProduct, latest: AdminProduct) {
-  const baseline = {
-    ...initial,
-    images: initial.images?.length ? initial.images : undefined,
-    sizes: sizes.filter((size) => initial.sizes.includes(size)),
-  };
+  const baseline = { ...initial, sizes: sizes.filter((size) => initial.sizes.includes(size)) };
   const input = { ...draft };
 
   function keepLatest<Field extends keyof ProductInput>(field: Field) {
-    // Omitting modelId preserves the association on the server, including a concurrent change.
-    if (field !== 'modelId' && JSON.stringify(draft[field]) === JSON.stringify(baseline[field])) {
-      input[field] = latest[field];
-    }
+    // The photo pair is handled together. Omitting modelId preserves the server association.
+    if (field === 'image' || field === 'images' || field === 'modelId') return;
+    if (JSON.stringify(draft[field]) === JSON.stringify(baseline[field])) input[field] = latest[field];
   }
 
   (Object.keys(draft) as Array<keyof ProductInput>).forEach(keepLatest);
@@ -82,19 +119,35 @@ function saveError(error: unknown): string {
   return 'Не вдалося зберегти товар. Спробуйте ще раз.';
 }
 
+const draftMessages = {
+  empty: 'Зміни зберігатимуться в цьому браузері.',
+  restored: 'Чернетку відновлено з цього браузера.',
+  saved: 'Чернетку збережено в цьому браузері.',
+  conflict: 'В іншій вкладці є новіша версія. Зміни в цій формі не збережено.',
+  unavailable: 'Не вдалося зберегти чернетку в цьому браузері.',
+};
+
 export function ProductEditor({ product, latest, modelId, models, onCancel, onSaved }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
+  const photosCard = useRef<HTMLElement>(null);
   const pending = useRef<AbortController | null>(null);
   const failedField = useRef<HTMLElement | null>(null);
+  const photosBusy = useRef(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  const continueButton = useRef<HTMLButtonElement>(null);
   const fieldId = useId();
+  const [initial] = useState(() => initialProductFields(product, modelId));
+  const [fields, setFields] = useState(initial.fields);
+  const currentFields = useRef(initial.fields);
+  const lastStoredDraft = useRef(initial.stored);
+  const [draftStatus, setDraftStatus] = useState<keyof typeof draftMessages>(
+    initial.unavailable ? 'unavailable' : initial.stored ? 'restored' : 'empty',
+  );
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
-  const [selectedModel, setSelectedModel] = useState(modelId ?? product?.modelId ?? '');
-  const [category, setCategory] = useState(product?.category ?? '');
-  const [price, setPrice] = useState(product ? String(product.price) : '');
-  const [hex, setHex] = useState(product?.colorHex ?? '');
-  const [selectedSizes, setSelectedSizes] = useState(product?.sizes ?? []);
-  const [stock, setStock] = useState<Partial<Record<Size, string>>>({});
+  const { name, selectedModel, category, photos } = fields;
   const modelOptions = models.map(({ id, name }) => ({ value: id, label: name }));
   if (selectedModel && !modelOptions.some(({ value }) => value === selectedModel)) {
     modelOptions.unshift({ value: selectedModel, label: product?.modelName ?? 'Вибрана модель' });
@@ -115,12 +168,45 @@ export function ProductEditor({ product, latest, modelId, models, onCancel, onSa
     failedField.current = null;
   }, [error, saving]);
 
+  function persistDraft(next: string | null): DraftStorageResult {
+    const result = writeProductDraft(modelId, lastStoredDraft.current, next);
+    if (result === 'saved') lastStoredDraft.current = next;
+    setDraftStatus(result);
+    return result;
+  }
+
+  function update<Field extends keyof ProductFields>(field: Field, value: ProductFields[Field]) {
+    if (currentFields.current[field] === value) return;
+    const next = { ...currentFields.current, [field]: value };
+    currentFields.current = next;
+    setFields(next);
+    if (!product) persistDraft(JSON.stringify(next));
+  }
+
+  function cancel() {
+    const confirmation = dialog.current;
+    if (product || !confirmation || (fields === initial.fields && !initial.stored)) {
+      onCancel();
+      return;
+    }
+    if (typeof confirmation.showModal === 'function') confirmation.showModal();
+    else confirmation.open = true;
+    continueButton.current?.focus();
+  }
+
+  function continueEditing() {
+    const confirmation = dialog.current;
+    if (typeof confirmation?.close === 'function') confirmation.close();
+    else if (confirmation) confirmation.open = false;
+    cancelButton.current?.focus();
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending.current) return;
+    if (pending.current || photosBusy.current || dialog.current?.open) return;
     const form = event.currentTarget;
 
-    function fail(message: string, field: HTMLElement | null) {
+    function fail(message: string, field: HTMLElement | null | undefined) {
       setError(message);
       if (field) {
         revealField(field);
@@ -128,65 +214,57 @@ export function ProductEditor({ product, latest, modelId, models, onCancel, onSa
       }
     }
 
-    if (!category) {
+    const draft = currentFields.current;
+    if (!draft.category) {
       fail(categoryRequired, document.getElementById(`${fieldId}-category`));
       return;
     }
 
-    const data = new FormData(form);
-    const text = (field: string) => String(data.get(field) ?? '').trim();
-    const images = data.getAll('images').map((path) => String(path).trim()).filter(Boolean);
-    const draft: ProductInput = {
-      name: text('name'),
-      slug: text('slug'),
-      category: text('category') as ProductInput['category'],
-      price: Number(text('price')),
-      color: text('color'),
-      colorHex: text('colorHex'),
-      image: text('image'),
-      images: images.length ? images : undefined,
-      description: text('description'),
-      composition: text('composition'),
-      fit: text('fit'),
-      sizes: sizes.filter((size) => data.getAll('sizes').includes(size)),
-      tag: text('tag') || undefined,
-      active: data.has('active'),
-      modelId: selectedModel && selectedModel !== product?.modelId ? selectedModel : undefined,
+    const initialPhotos = initial.fields.photos;
+    const photosChanged = draft.photos.length !== initialPhotos.length ||
+      draft.photos.some((path, index) => path !== initialPhotos[index]);
+    const sourcePhotos = product && !photosChanged ? latest ?? product : undefined;
+    const inputPhotos = sourcePhotos
+      ? { image: sourcePhotos.image, images: sourcePhotos.images }
+      : { image: draft.photos[0] ?? '', images: draft.photos.slice(1) };
+    const proposed: ProductInput = {
+      name: draft.name.trim(),
+      slug: draft.slug.trim(),
+      category: draft.category,
+      price: Number(draft.price),
+      color: draft.color.trim(),
+      colorHex: draft.colorHex.trim(),
+      ...inputPhotos,
+      description: draft.description.trim(),
+      composition: draft.composition.trim(),
+      fit: draft.fit.trim(),
+      sizes: sizes.filter((size) => draft.sizes.includes(size)),
+      tag: draft.tag.trim() || undefined,
+      active: draft.active,
+      modelId: draft.selectedModel && draft.selectedModel !== product?.modelId ? draft.selectedModel : undefined,
     };
-    const input = product && latest ? mergeUnchanged(draft, product, latest) : draft;
-    const gallery = input.images ?? [];
+    const input = product && latest ? mergeUnchanged(proposed, product, latest) : proposed;
 
     const blank = requiredTextFields.find((field) => !input[field]);
     if (blank) {
-      fail('Заповніть усі обов’язкові текстові поля.', form.querySelector(`[name="${blank}"]`));
+      fail('Заповніть усі обов’язкові текстові поля.', form.querySelector<HTMLElement>(`[name="${blank}"]`));
       return;
     }
     if (!input.sizes.length) {
-      fail('Оберіть принаймні один розмір.', form.querySelector('[name="sizes"]'));
+      fail('Оберіть принаймні один розмір.', form.querySelector<HTMLInputElement>('[name="sizes"]'));
       return;
-    }
-    function matchingGalleryField(path: string | undefined) {
-      const fields = [...form.querySelectorAll<HTMLInputElement>('[name="images"]')];
-      return fields.find((field) => field.value.trim() === path)
-        ?? fields[0] ?? form.querySelector<HTMLElement>('.vf-product-photo-paths summary');
     }
 
-    const invalidCover = !isImagePath(input.image);
-    const invalidGalleryPath = gallery.find((path) => !isImagePath(path));
-    if (invalidCover || invalidGalleryPath !== undefined) {
-      fail('Вкажіть коректні шляхи до зображень у /images/.', invalidCover
-        ? document.getElementById(`${fieldId}-image`) : matchingGalleryField(invalidGalleryPath));
-      return;
-    }
-    const duplicate = gallery.find((path, index) => gallery.indexOf(path) !== index);
-    if (gallery.length > maxGalleryImages || duplicate !== undefined) {
-      fail('Додайте до восьми різних зображень у галерею.', matchingGalleryField(duplicate));
+    const gallery = input.images ?? [];
+    if (!isImagePath(input.image) || gallery.length > maxGalleryImages ||
+        gallery.some((path) => !isImagePath(path)) || new Set(gallery).size !== gallery.length) {
+      fail(photoRequired, photosCard.current?.querySelector<HTMLElement>('button:not(:disabled)') ?? photosCard.current);
       return;
     }
 
     const request: ProductCreateInput = product ? input : {
       ...input,
-      initialStock: input.sizes.map((size) => ({ size, physical: Number(text(`stock-${size}`)) })),
+      initialStock: input.sizes.map((size) => ({ size, physical: Number(draft.stock[size] ?? '0') })),
     };
 
     const controller = new AbortController();
@@ -202,7 +280,10 @@ export function ProductEditor({ product, latest, modelId, models, onCancel, onSa
           body: JSON.stringify(request),
         },
       );
-      if (!controller.signal.aborted) onSaved(saved);
+      if (!controller.signal.aborted) {
+        if (!product) writeProductDraft(modelId, lastStoredDraft.current, null);
+        onSaved(saved);
+      }
     } catch (error) {
       if (!controller.signal.aborted) {
         if (error instanceof AdminApiError) {
@@ -234,110 +315,143 @@ export function ProductEditor({ product, latest, modelId, models, onCancel, onSa
             <h2 id="vf-catalog-editor-title" tabIndex={-1} ref={title}>Редагування кольору</h2>
           ) : (
             <>
-              <h1 id="vf-catalog-editor-title" tabIndex={-1} ref={title}>Додати товар</h1>
+              <h1 id="vf-catalog-editor-title" tabIndex={-1} ref={title}>{name.trim() || 'Додати товар'}</h1>
               <span className="vf-product-status">Чернетка</span>
             </>
           )}
         </div>
-        <Button type="submit" className="vf-product-save" disabled={saving} variant="primary">
-          {saving ? 'Зберігаємо…' : 'Зберегти товар'}
-        </Button>
+        <div className="vf-product-actions">
+          <Button ref={cancelButton} icon="close" disabled={saving} onClick={cancel}>Скасувати</Button>
+          <Button type="submit" icon="check" disabled={saving || uploading} variant="primary">
+            {saving ? 'Зберігаємо…' : 'Зберегти товар'}
+          </Button>
+        </div>
       </header>
-      {error && <p role="alert" className="vf-product-feedback">{error}</p>}
+      {!product && <p role="status" className="vf-product-draft-status">{draftMessages[draftStatus]}</p>}
+      {error && error !== photoRequired && <p role="alert" className="vf-product-feedback">{error}</p>}
       <fieldset disabled={saving} className="vf-product-fields">
         <section className="vf-product-card vf-product-model" aria-labelledby={`${fieldId}-model-title`}>
           <h2 id={`${fieldId}-model-title`}>Модель і ціна</h2>
           <div className="vf-product-field">
-            <label htmlFor={`${fieldId}-name`}>Назва товару</label>
-            <Input id={`${fieldId}-name`} name="name" defaultValue={product?.name} maxLength={120} required />
+            <FieldLabel htmlFor={`${fieldId}-name`} help="Назва з’явиться в каталозі й на сторінці товару.">
+              Назва товару
+            </FieldLabel>
+            <Input id={`${fieldId}-name`} name="name" value={name} placeholder="Худі ZIP" maxLength={120}
+              onChange={(event) => update('name', event.target.value)} required />
           </div>
           <div className="vf-product-category-price">
             <Select inputId={`${fieldId}-category`} label="Категорія" name="category" value={category}
-              options={categoryOptions} placeholder="Оберіть" required
+              help="Категорія визначає, у якому розділі каталогу з’явиться товар."
+              options={categoryOptions} placeholder="Оберіть категорію" required
               invalid={error === categoryRequired} disabled={saving}
               onChange={(value) => {
-                setCategory(value);
+                update('category', value);
                 if (error === categoryRequired) setError('');
               }} />
             <div className="vf-product-field">
-              <label htmlFor={`${fieldId}-price`}>Ціна, ₴</label>
+              <FieldLabel htmlFor={`${fieldId}-price`} help="Вкажіть роздрібну ціну в гривнях цілим числом.">
+                Ціна, ₴
+              </FieldLabel>
               {product ? (
                 <NumberInput id={`${fieldId}-price`} name="price" min={0} max={maxPrice}
-                  step={1} value={price} onValueChange={setPrice} required />
+                  step={1} value={fields.price} placeholder="2490" onValueChange={(value) => update('price', value)} required />
               ) : (
-                <Input id={`${fieldId}-price`} name="price" type="number" min={0} max={maxPrice} step={1} required />
+                <Input id={`${fieldId}-price`} name="price" type="number" min={0} max={maxPrice}
+                  step={1} value={fields.price} placeholder="2490"
+                  onChange={(event) => update('price', event.target.value)} required />
               )}
             </div>
           </div>
           <details className="vf-product-disclosure vf-product-model-details">
-            <summary className="vf-summary">Деталі моделі <Icon name="chevron" /></summary>
+            <summary className="vf-summary" onClick={animateDisclosure}>
+              Деталі моделі <Icon name="chevron" />
+            </summary>
             <div className="vf-product-detail-fields">
               <Select inputId={`${fieldId}-model`} label="Модель" value={selectedModel} options={modelOptions}
-                onChange={setSelectedModel} disabled={saving} />
+                help="Оберіть наявну модель, щоб додати до неї колір, або створіть окрему модель."
+                placeholder="Наприклад, Худі ZIP" onChange={(value) => update('selectedModel', value)} disabled={saving} />
               <div className="vf-product-field">
-                <label htmlFor={`${fieldId}-slug`}>URL-ідентифікатор</label>
+                <FieldLabel htmlFor={`${fieldId}-slug`}
+                  help="Унікальна частина адреси товару. Використовуйте малі латинські літери, цифри та дефіси.">
+                  URL-ідентифікатор
+                </FieldLabel>
                 <Input id={`${fieldId}-slug`} name="slug" autoCapitalize="off" spellCheck={false}
-                  defaultValue={product?.slug} maxLength={100} pattern={slugPattern}
+                  value={fields.slug} placeholder="hoodie-zip" maxLength={100} pattern={slugPattern}
+                  onChange={(event) => update('slug', event.target.value)}
                   title="Малі латинські літери, цифри й дефіси між словами" required />
               </div>
             </div>
           </details>
         </section>
 
-        <section className="vf-product-card vf-product-photo-card" aria-labelledby={`${fieldId}-photo-title`}>
+        <section ref={photosCard} tabIndex={-1} className="vf-product-card vf-product-photo-card"
+          aria-labelledby={`${fieldId}-photo-title`} aria-describedby={error === photoRequired ? `${fieldId}-photo-error` : undefined}>
           <h2 id={`${fieldId}-photo-title`}>Фото</h2>
-          <ProductPhotos fieldId={fieldId} image={product?.image} images={product?.images} />
+          {error === photoRequired && <p id={`${fieldId}-photo-error`} role="alert" className="vf-product-feedback">{error}</p>}
+          <ProductPhotos photos={photos} onChange={(value) => {
+            update('photos', value);
+            if (error === photoRequired && value.length) setError('');
+          }} onBusyChange={(busy) => {
+            photosBusy.current = busy;
+            setUploading(busy);
+          }} />
         </section>
 
         <section className="vf-product-card vf-product-colors" aria-labelledby={`${fieldId}-color-title`}>
           <h2 id={`${fieldId}-color-title`}>Колір і розміри</h2>
-          <div className="vf-product-field">
-            <label htmlFor={`${fieldId}-color`}>Колір</label>
-            <div className="vf-product-color-control">
-              <span className="vf-product-swatch" aria-hidden="true"
-                style={validHex.test(hex) ? { background: hex } : undefined} />
-              <div>
-                <Input id={`${fieldId}-color`} name="color" defaultValue={product?.color}
-                  maxLength={80} required />
-              </div>
-              <div>
-                <Input aria-label="HEX-код кольору" name="colorHex" placeholder="#20201F"
-                  value={hex} onChange={(event) => setHex(event.target.value)}
+          <div className="vf-product-color-control">
+            <div className="vf-product-field">
+              <FieldLabel htmlFor={`${fieldId}-color`} help="Назва кольору, яку побачать покупці на вітрині.">Колір</FieldLabel>
+              <Input id={`${fieldId}-color`} name="color" value={fields.color} placeholder="Графітовий" maxLength={80}
+                onChange={(event) => update('color', event.target.value)} required />
+            </div>
+            <div className="vf-product-field">
+              <FieldLabel htmlFor={`${fieldId}-color-hex`} help="Код кольору у форматі #RRGGBB для зразка на вітрині.">
+                HEX-код кольору
+              </FieldLabel>
+              <div className="vf-product-hex-control">
+                <span className="vf-product-swatch" aria-hidden="true"
+                  style={validHex.test(fields.colorHex) ? { background: fields.colorHex } : undefined} />
+                <Input id={`${fieldId}-color-hex`} name="colorHex" placeholder="#20201F" value={fields.colorHex}
+                  onChange={(event) => update('colorHex', event.target.value)}
                   autoCapitalize="off" spellCheck={false} pattern={colorPattern} maxLength={7}
                   title="Введіть HEX-код у форматі #RRGGBB" required />
               </div>
             </div>
           </div>
           <fieldset className="vf-product-size-field">
-            <legend>Розміри</legend>
+            <legend>
+              Розміри <FieldHelp name="Розміри" text="Позначте всі розміри, у яких випускається цей колір." />
+            </legend>
             <div className="vf-product-sizes">
               {sizes.map((size) => (
-                <Choice key={size} name="sizes" value={size} checked={selectedSizes.includes(size)}
+                <Choice key={size} name="sizes" value={size} checked={fields.sizes.includes(size)}
                   onChange={(event) => {
-                    const checked = event.target.checked;
-                    setSelectedSizes((current) => checked ? [...current, size] : current.filter((value) => value !== size));
+                    const selected = currentFields.current.sizes;
+                    update('sizes', event.target.checked ? [...selected, size] : selected.filter((value) => value !== size));
                   }}>
                   {size}
                 </Choice>
               ))}
             </div>
           </fieldset>
-          {!product && selectedSizes.length > 0 && (
+          {!product && fields.sizes.length > 0 && (
             <fieldset className="vf-product-stock">
-              <legend>Доступна кількість</legend>
+              <legend>
+                Доступна кількість <FieldHelp name="Доступна кількість"
+                  text="Початковий залишок для вибраних розмірів. За замовчуванням у кожного розміру 0 одиниць." />
+              </legend>
               <div className="vf-product-stock-fields">
-                {sizes.filter((size) => selectedSizes.includes(size)).map((size) => (
+                {sizes.filter((size) => fields.sizes.includes(size)).map((size) => (
                   <div className="vf-product-field" key={size}>
-                    <label htmlFor={`${fieldId}-stock-${size}`}>{size}</label>
+                    <FieldLabel htmlFor={`${fieldId}-stock-${size}`}
+                      help={`Кількість одиниць розміру ${size}, які є в наявності.`}>{size}</FieldLabel>
                     <Input id={`${fieldId}-stock-${size}`} name={`stock-${size}`} aria-label={`Доступно, ${size}`}
-                      type="number" min={0} max={maxInitialStock} step={1} value={stock[size] ?? '0'}
-                      onChange={(event) => {
-                        const value = event.target.value;
-                        setStock((current) => ({ ...current, [size]: value }));
-                      }}
+                      type="number" min={0} max={maxInitialStock} step={1} value={fields.stock[size] ?? '0'} placeholder="0"
+                      onChange={(event) => update('stock', { ...currentFields.current.stock, [size]: event.target.value })}
                       onBlur={(event) => {
                         if (!event.currentTarget.value && !event.currentTarget.validity.badInput) {
-                          setStock((current) => ({ ...current, [size]: '0' }));
+                          update('stock', { ...currentFields.current.stock, [size]: '0' });
                         }
                       }} />
                   </div>
@@ -350,45 +464,82 @@ export function ProductEditor({ product, latest, modelId, models, onCancel, onSa
         <section className="vf-product-card vf-product-description" aria-labelledby={`${fieldId}-description-title`}>
           <h2 id={`${fieldId}-description-title`}>Опис і публікація</h2>
           <div className="vf-product-field">
-            <label htmlFor={`${fieldId}-description`}>Короткий опис</label>
-            <Textarea id={`${fieldId}-description`} name="description" rows={2}
-              defaultValue={product?.description} maxLength={1000} required />
+            <FieldLabel htmlFor={`${fieldId}-description`}
+              help="Коротко опишіть виріб, матеріал і помітні особливості.">
+              Короткий опис
+            </FieldLabel>
+            <Textarea id={`${fieldId}-description`} name="description" rows={2} value={fields.description}
+              placeholder="Худі на блискавці з м’якого футера." onChange={(event) => update('description', event.target.value)}
+              maxLength={1000} required />
           </div>
           <div className="vf-product-field">
-            <span>Повний опис</span>
+            <FieldLabel help="У цьому розділі вкажіть склад і посадку, а за потреби додайте позначку.">
+              Повний опис
+            </FieldLabel>
             <details className="vf-product-disclosure vf-product-full-description">
-              <summary className="vf-summary">
+              <summary className="vf-summary" onClick={animateDisclosure}>
                 <span className="vf-product-open-label">Розгорнути</span>
                 <span className="vf-product-close-label">Згорнути</span>
                 <Icon name="chevron" />
               </summary>
               <div className="vf-product-detail-fields">
                 <div className="vf-product-field">
-                  <label htmlFor={`${fieldId}-composition`}>Склад</label>
-                  <Textarea id={`${fieldId}-composition`} name="composition" rows={3}
-                    defaultValue={product?.composition} maxLength={500} required />
+                  <FieldLabel htmlFor={`${fieldId}-composition`} help="Перелічіть матеріали та зазначте частку кожного з них.">
+                    Склад
+                  </FieldLabel>
+                  <Textarea id={`${fieldId}-composition`} name="composition" rows={2} value={fields.composition}
+                    placeholder="80% бавовна, 20% поліестер" onChange={(event) => update('composition', event.target.value)}
+                    maxLength={500} required />
                 </div>
                 <div className="vf-product-field">
-                  <label htmlFor={`${fieldId}-fit`}>Посадка</label>
-                  <Textarea id={`${fieldId}-fit`} name="fit" rows={3}
-                    defaultValue={product?.fit} maxLength={500} required />
+                  <FieldLabel htmlFor={`${fieldId}-fit`} help="Опишіть крій і те, як виріб сидить на фігурі.">
+                    Посадка
+                  </FieldLabel>
+                  <Textarea id={`${fieldId}-fit`} name="fit" rows={2} value={fields.fit}
+                    placeholder="Вільна посадка, спущене плече." onChange={(event) => update('fit', event.target.value)}
+                    maxLength={500} required />
                 </div>
                 <div className="vf-product-field">
-                  <label htmlFor={`${fieldId}-tag`}>Позначка</label>
-                  <Input id={`${fieldId}-tag`} name="tag" defaultValue={product?.tag} maxLength={60} />
+                  <FieldLabel htmlFor={`${fieldId}-tag`} help="Необов’язковий короткий напис у картці товару.">Позначка</FieldLabel>
+                  <Input id={`${fieldId}-tag`} name="tag" value={fields.tag} placeholder="Новинка" maxLength={60}
+                    onChange={(event) => update('tag', event.target.value)} />
                 </div>
               </div>
             </details>
           </div>
-          <Choice kind="switch" name="active" defaultChecked={product?.active ?? false}>
-            Опублікувати на вітрині
-          </Choice>
+          <div className="vf-product-publication">
+            <FieldLabel htmlFor={`${fieldId}-active`}
+              help="Якщо увімкнути перемикач, товар з’явиться на вітрині після збереження товару.">
+              Опублікувати на вітрині
+            </FieldLabel>
+            <span className="vf-choice vf-choice-switch">
+              <input type="checkbox" role="switch" id={`${fieldId}-active`} name="active" checked={fields.active}
+                onChange={(event) => update('active', event.target.checked)} />
+            </span>
+          </div>
         </section>
       </fieldset>
-
-      <div className="vf-product-actions">
-        <Button type="button" disabled={saving} variant="quiet" onClick={onCancel}>Скасувати</Button>
-      </div>
+      {!product && (
+        <dialog ref={dialog} className="vf-product-draft-dialog" aria-labelledby={`${fieldId}-draft-dialog-title`}
+          onCancel={(event) => { event.preventDefault(); continueEditing(); }}>
+          <h2 id={`${fieldId}-draft-dialog-title`}>Вийти з чернетки?</h2>
+          <p>Збережену чернетку можна відкрити знову в цьому браузері.</p>
+          {(draftStatus === 'conflict' || draftStatus === 'unavailable') && (
+            <p role="alert">{draftMessages[draftStatus]}</p>
+          )}
+          <div className="vf-product-dialog-actions">
+            <Button ref={continueButton} onClick={continueEditing}>Продовжити редагування</Button>
+            {draftStatus === 'conflict' || draftStatus === 'unavailable' ? (
+              <Button onClick={onCancel}>Вийти без незбережених змін</Button>
+            ) : (
+              <Button onClick={() => { if (persistDraft(null) === 'saved') onCancel(); }}>Видалити чернетку</Button>
+            )}
+            <Button variant="primary" onClick={() => {
+              if (persistDraft(JSON.stringify(currentFields.current)) === 'saved') onCancel();
+            }}>Вийти й зберегти чернетку</Button>
+          </div>
+        </dialog>
+      )}
     </form>
   );
 }

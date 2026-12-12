@@ -6,6 +6,7 @@ import { categories, type AdminProduct, type CatalogModel, type CatalogSnapshot 
 import { InventoryEditor } from './InventoryEditor';
 import { ModelEditor } from './ModelEditor';
 import { ProductEditor } from './ProductEditor';
+import { readProductDraftContext, setProductDraftContext } from './productDraft';
 import './catalog.css';
 
 const filters = [
@@ -63,7 +64,10 @@ export function CatalogPage() {
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Group>();
-  const [editor, setEditor] = useState<Editor>();
+  const [editor, setEditor] = useState<Editor | undefined>(() => {
+    const context = readProductDraftContext();
+    return context && { kind: 'product', ...context };
+  });
   const [confirmation, setConfirmation] = useState('');
   const liveRevision = useAdminRevision('catalog.changed');
   const creating = editor?.kind === 'product' && !editor.product;
@@ -95,7 +99,14 @@ export function CatalogPage() {
     setAttempt((value) => value + 1);
   }
 
+  function openEditor(next: Editor) {
+    if (next.kind === 'product' && !next.product) setProductDraftContext({ modelId: next.modelId });
+    setConfirmation('');
+    setEditor(next);
+  }
+
   function saveProduct(product: AdminProduct) {
+    if (creating) setProductDraftContext();
     setSnapshot((previous) => ({
       ...previous,
       items: previous?.items.some((item) => item.id === product.id)
@@ -118,7 +129,8 @@ export function CatalogPage() {
   }
 
   const groups = groupsFrom(snapshot);
-  const active = selected && (groups.find(({ id }) => id === selected.id) ?? selected);
+  const activeId = selected?.id ?? (editor?.kind === 'product' ? editor.modelId : undefined);
+  const active = groups.find(({ id }) => id === activeId) ?? selected;
   const models = groups.flatMap(({ model }) => model ? [model] : []);
   const query = search.trim().toLocaleLowerCase('uk-UA');
   const matchesQuery = (value: string) => value.toLocaleLowerCase('uk-UA').includes(query);
@@ -141,10 +153,7 @@ export function CatalogPage() {
         <div className="vf-catalog-heading">
           <h1 id="vf-catalog-title" tabIndex={-1} ref={heading}>Каталог</h1>
           {snapshot && !active && !editor && (
-            <Button type="button" variant="primary" onClick={() => {
-              setConfirmation('');
-              setEditor({ kind: 'product' });
-            }}>
+            <Button type="button" variant="primary" onClick={() => openEditor({ kind: 'product' })}>
               Додати товар <Icon name="plus" />
             </Button>
           )}
@@ -174,7 +183,9 @@ export function CatalogPage() {
         <ProductEditor product={editor.product} modelId={editor.modelId} models={models}
           latest={snapshot?.items.find(({ id }) => id === editor.product?.id)}
           onCancel={() => {
+            if (creating) setProductDraftContext();
             restoreHeadingFocus.current = !active;
+            if (active) setSelected(active);
             setEditor(undefined);
           }} onSaved={saveProduct} />
       )}
@@ -182,10 +193,7 @@ export function CatalogPage() {
         <InventoryEditor product={snapshot?.items.find(({ id }) => id === editor.product.id) ?? editor.product} />
       )}
       {active && !editor && (
-        <CatalogModelView group={active} onSaved={saveModel} onOpen={(next) => {
-          setConfirmation('');
-          setEditor(next);
-        }} />
+        <CatalogModelView group={active} onSaved={saveModel} onOpen={openEditor} />
       )}
 
       {snapshot && !active && !editor && (
