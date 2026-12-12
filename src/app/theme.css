@@ -123,6 +123,24 @@ body {
   margin-block-start: auto;
 }
 
+.vf-app-logout {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--vf-control-stroke);
+  border-radius: var(--vf-radius);
+  background: var(--vf-chrome);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.vf-app-logout:hover:not(:disabled) {
+  background: var(--vf-hover);
+}
+.vf-app-logout:disabled {
+  cursor: wait;
+}
+
 .vf-app-logout-error {
   margin: -32px 0 0;
   padding: 8px;
@@ -193,16 +211,45 @@ body {
 }
 
 .vf-auth-form input {
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--vf-control-stroke);
+  border-radius: var(--vf-radius);
+  background: var(--vf-input);
+  color: inherit;
+  font: inherit;
   font-size: 16px;
 }
 
+.vf-auth-form input[aria-invalid='true'] {
+  border-color: var(--vf-error);
+}
 .vf-auth-error {
   margin: 0;
   color: var(--vf-error);
 }
 
+.vf-auth-button {
+  min-height: 44px;
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--vf-radius);
+  background: var(--vf-accent);
+  color: var(--vf-on-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .vf-auth-form .vf-auth-button {
   margin-block-start: 8px;
+}
+.vf-auth-button:hover:not(:disabled) {
+  border-color: currentColor;
+}
+.vf-auth-button:disabled {
+  cursor: wait;
 }
 
 @media (max-width: 680px) {

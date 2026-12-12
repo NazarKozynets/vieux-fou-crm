@@ -403,7 +403,7 @@ function FulfillmentEditor({
                 />
               </label>
             )}
-            <button className="vf-button-primary" type="submit" aria-disabled={!canSave}>
+            <button type="submit" aria-disabled={!canSave}>
               {saving ? 'Зберігаємо…' : 'Зберегти зміни'}
             </button>
           </fieldset>

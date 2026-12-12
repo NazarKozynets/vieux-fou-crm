@@ -178,7 +178,7 @@ export function ReturnEditor({ order, path, locked, onSavingChange, onSaved, onR
           </fieldset>
         ))}
         {(hasRemaining || retry) && (
-          <button className="vf-button-primary" type="submit" aria-disabled={!canSubmit}>
+          <button type="submit" aria-disabled={!canSubmit}>
             {saving ? 'Приймаємо…' : retry ? 'Повторити приймання' : 'Підтвердити приймання'}
           </button>
         )}

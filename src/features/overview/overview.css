@@ -40,6 +40,22 @@
   overflow-wrap: anywhere;
 }
 
+.vf-overview-page .vf-overview-feedback button {
+  min-height: 39px;
+  padding: 8px 12px;
+  border: 1px solid var(--vf-stroke, #465c65);
+  border-radius: 5px;
+  background: var(--vf-input, #202e35);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.vf-overview-page button:focus-visible {
+  outline: 2px solid var(--vf-focus, #ece9df);
+  outline-offset: 2px;
+}
+
 @media (max-width: 860px) {
   .vf-overview-page {
     padding-top: 26px;

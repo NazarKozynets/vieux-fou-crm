@@ -332,7 +332,7 @@ export function ProductEditor({ product, latest, modelId, models, onCancel, onSa
       </fieldset>
       {error && <p role="alert">{error}</p>}
       <div className="vf-catalog-actions">
-        <button type="submit" disabled={saving} className="vf-button-primary">
+        <button type="submit" disabled={saving} className="vf-catalog-primary">
           {saving ? 'Зберігаємо…' : 'Зберегти товар'}
         </button>
         <button type="button" disabled={saving} onClick={onCancel}>

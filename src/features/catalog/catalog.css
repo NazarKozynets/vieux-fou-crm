@@ -25,6 +25,54 @@
   font: 400 30px / 1.1 var(--vf-display, Georgia, serif);
 }
 
+.vf-catalog-page button,
+.vf-catalog-page :is(input, select, textarea):not([type='checkbox']) {
+  box-sizing: border-box;
+  min-height: 39px;
+  padding: 8px 12px;
+  border: 1px solid var(--vf-stroke, #465c65);
+  border-radius: var(--vf-radius, 5px);
+  background: var(--vf-input, #202e35);
+  color: inherit;
+  font: inherit;
+}
+
+.vf-catalog-page input::placeholder {
+  color: var(--vf-muted, #bac6c7);
+  opacity: 1;
+}
+
+.vf-catalog-page button {
+  cursor: pointer;
+}
+
+.vf-catalog-page button:hover:not(:disabled, [aria-disabled='true']) {
+  background: var(--vf-hover, #20323a);
+}
+
+.vf-catalog-page button:is(:disabled, [aria-disabled='true']) {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.vf-catalog-page :is(.vf-catalog-primary, button[aria-pressed='true']),
+.vf-catalog-page
+  :is(.vf-catalog-primary, button[aria-pressed='true']):hover:not(:disabled) {
+  border-color: var(--vf-accent, #71434d);
+  background: var(--vf-accent, #71434d);
+  color: var(--vf-on-accent, #f5ece4);
+}
+
+.vf-catalog-page
+  :is(.vf-catalog-primary, button[aria-pressed='true']):hover:not(:disabled) {
+  border-color: currentColor;
+}
+
+.vf-catalog-page :focus-visible {
+  outline: 2px solid var(--vf-focus, #ece9df);
+  outline-offset: 2px;
+}
+
 .vf-catalog-page .vf-catalog-controls input {
   flex: 1 1 16rem;
   min-width: 0;
@@ -37,6 +85,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.vf-catalog-page .vf-catalog-filters button[aria-pressed='false'] {
+  background: transparent;
+}
+
+.vf-catalog-page .vf-catalog-filters button[aria-pressed='false']:hover {
+  background: var(--vf-hover, #20323a);
 }
 
 .vf-catalog-page table {
@@ -237,33 +293,8 @@
   color: var(--vf-muted, #bac6c7);
 }
 
-.vf-catalog-editor,
-.vf-catalog-editor-stock {
+.vf-catalog-page .vf-catalog-editor {
   max-width: 54rem;
-}
-
-.vf-catalog-editor {
-  padding: clamp(14px, 3vw, 24px);
-  border: 1px solid var(--vf-stroke);
-  border-radius: 12px;
-  background: linear-gradient(160deg, #1b2c34, var(--vf-paper) 75%);
-}
-
-.vf-catalog-editor-stock {
-  margin-block-end: 16px;
-}
-
-.vf-catalog-editor-stock > summary {
-  width: fit-content;
-  border-color: var(--vf-accent-line);
-}
-
-.vf-catalog-editor-stock > .vf-catalog-inventory {
-  margin-block-start: 8px;
-  padding: clamp(10px, 3vw, 18px);
-  border: 1px solid var(--vf-stroke);
-  border-radius: var(--vf-control-radius);
-  background-color: var(--vf-chrome);
 }
 
 .vf-catalog-page fieldset {
@@ -293,37 +324,20 @@
   min-width: 0;
 }
 
+.vf-catalog-page textarea {
+  resize: vertical;
+}
+
 .vf-catalog-page .vf-catalog-full {
   grid-column: 1 / -1;
 }
 
-.vf-catalog-page :is(.vf-catalog-publish, .vf-catalog-sizes label) {
+.vf-catalog-page .vf-catalog-publish,
+.vf-catalog-page .vf-catalog-sizes label {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-block-size: var(--vf-control-height);
-  padding-inline: 9px;
-  border: 1px solid var(--vf-control-stroke);
-  border-radius: var(--vf-control-radius);
-  background-color: var(--vf-field-fill);
-  cursor: pointer;
-}
-
-.vf-catalog-page .vf-catalog-sizes label {
-  min-inline-size: 58px;
-}
-
-.vf-catalog-page :is(.vf-catalog-publish, .vf-catalog-sizes label):has(input:checked) {
-  border-color: var(--vf-accent-line);
-  background-color: #3a2d37;
-}
-
-.vf-catalog-page :is(.vf-catalog-publish, .vf-catalog-sizes label):has(input:not(:disabled)):hover {
-  background-color: var(--vf-button-hover);
-}
-
-.vf-catalog-page :is(.vf-catalog-publish, .vf-catalog-sizes label):has(input:disabled) {
-  cursor: default;
+  gap: 6px;
+  min-height: 36px;
 }
 
 .vf-catalog-page .vf-catalog-fields > .vf-catalog-publish {
@@ -331,9 +345,11 @@
   align-self: end;
 }
 
-.vf-catalog-page .vf-catalog-fields legend {
-  margin-block-end: 6px;
-  padding: 0;
+.vf-catalog-page input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--vf-accent, #71434d);
 }
 
 .vf-catalog-page .vf-catalog-actions {
@@ -363,7 +379,11 @@
     padding-inline: 7px;
   }
 
-  .vf-catalog-page .vf-catalog-stock th:first-child {
-    width: 3.25rem;
+  .vf-catalog-page :is(button, input, select, textarea):not([type='checkbox']) {
+    min-height: 44px;
+  }
+
+  .vf-catalog-page :is(input, select, textarea):not([type='checkbox']) {
+    font-size: 16px;
   }
 }

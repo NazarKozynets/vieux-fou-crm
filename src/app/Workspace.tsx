@@ -121,6 +121,7 @@ export function Workspace({
         </nav>
         <div className="vf-app-account">
           <button
+            className="vf-app-logout"
             type="button"
             disabled={loggingOut}
             onClick={onLogout}

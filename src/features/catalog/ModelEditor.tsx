@@ -100,7 +100,7 @@ export function ModelEditor({ model, onSaved }: {
         </table>
       </fieldset>
       {error && <p role="alert">{error}</p>}
-      <button type="submit" className="vf-button-primary" disabled={saving || Object.keys(draft).length === 0}>
+      <button type="submit" className="vf-catalog-primary" disabled={saving || Object.keys(draft).length === 0}>
         {saving ? 'Зберігаємо…' : 'Зберегти модель'}
       </button>
     </form>
