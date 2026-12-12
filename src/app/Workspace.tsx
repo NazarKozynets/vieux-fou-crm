@@ -150,7 +150,7 @@ export function Workspace({
               >
                 <path d={icon} />
               </svg>
-              <span>{label}</span>
+              <span className="vf-app-nav-label">{label}</span>
             </a>
           ))}
         </nav>

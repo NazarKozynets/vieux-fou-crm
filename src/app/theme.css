@@ -158,6 +158,17 @@ body {
   box-shadow: inset 3px 0 #b67d86;
 }
 
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .vf-app-nav-label {
+    transform-origin: left center;
+    transition: transform 200ms ease;
+  }
+
+  .vf-app-nav a:hover .vf-app-nav-label {
+    transform: scale(1.08);
+  }
+}
+
 .vf-app-account {
   margin-block-start: auto;
 }
