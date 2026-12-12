@@ -3,13 +3,16 @@ import {
   Fragment,
   type MouseEvent,
   type ReactElement,
+  useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
 import { NotificationsPage } from '../features/notifications/NotificationsPage';
 import type { ReceiveReturn } from '../features/orders/orderModels';
 import { PendingOrderReturns } from '../features/orders/pendingReturns';
+import { AdminApiError, adminFetch } from '../shared/api/admin';
 import { useAdminRevision } from '../shared/api/adminRevisions';
 
 const sections = [
@@ -62,11 +65,78 @@ export function Workspace({
   onLogout: () => void;
 }) {
   const [path, setPath] = useState(currentPath);
+  const [unreadCount, setUnreadCount] = useState<number>();
+  const [markingNotification, setMarkingNotification] = useState('');
+  const [markRevision, setMarkRevision] = useState(0);
   const [pendingReturns] = useState(() => new Map<string, ReceiveReturn>());
   const ordersRevision = useAdminRevision('orders.changed');
+  const notificationsRevision = useAdminRevision('notifications.changed') + markRevision;
+  const notificationRead = useRef<AbortController | null>(null);
+  const notificationWrite = useRef<AbortController | null>(null);
   const main = useRef<HTMLElement>(null);
   const previousPath = useRef(path);
   const section = sections.find((item) => item.path === path);
+  const page = section?.page;
+  const onNotificationsPage = page === 'notifications';
+
+  const updateUnreadCount = useCallback((count: number) => {
+    if (Number.isInteger(count) && count >= 0) setUnreadCount(count);
+  }, []);
+  const trackNotificationRead = useCallback((request: AbortController) => {
+    notificationRead.current = request;
+  }, []);
+
+  useLayoutEffect(() => () => notificationWrite.current?.abort(), []);
+
+  async function markNotificationRead(id: string) {
+    if (notificationWrite.current) return;
+
+    const request = new AbortController();
+    notificationWrite.current = request;
+    setMarkingNotification(id);
+    try {
+      await adminFetch<void>(`/notifications/${encodeURIComponent(id)}/read`, {
+        method: 'PATCH',
+        signal: request.signal,
+      });
+      if (!request.signal.aborted) {
+        notificationRead.current?.abort();
+        setMarkRevision((revision) => revision + 1);
+      }
+    } finally {
+      notificationWrite.current = null;
+      if (!request.signal.aborted) setMarkingNotification('');
+    }
+  }
+
+  useLayoutEffect(() => {
+    if (onNotificationsPage) return;
+
+    const request = new AbortController();
+    notificationRead.current = request;
+    let retryTimer: number | undefined;
+
+    async function loadCount(canRetry: boolean) {
+      if (request.signal.aborted) return;
+      try {
+        const data = await adminFetch<{ unreadCount: number }>('/notifications?pageSize=1', {
+          signal: request.signal,
+        });
+        if (!request.signal.aborted) updateUnreadCount(data?.unreadCount);
+      } catch (error) {
+        if (request.signal.aborted || !canRetry) return;
+        if (error instanceof AdminApiError && error.status < 500) return;
+        retryTimer = window.setTimeout(() => void loadCount(false), 1000);
+      }
+    }
+
+    const timer = window.setTimeout(() => void loadCount(true), 0);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(retryTimer);
+      request.abort();
+    };
+  }, [notificationsRevision, onNotificationsPage, updateUnreadCount]);
 
   useEffect(() => {
     const updatePath = () => setPath(currentPath());
@@ -112,8 +182,6 @@ export function Workspace({
     main.current?.focus();
   }
 
-  const page = section?.page;
-
   return (
     <div className="vf-workspace">
       <a className="vf-app-skip" href="#vf-main">
@@ -130,8 +198,9 @@ export function Workspace({
           <span className="vf-app-brand-caption">CRM</span>
         </a>
         <nav className="vf-app-nav" aria-label="Розділи CRM">
-          {sections.map(({ path: to, label, icon }) => (
+          {sections.map(({ page: item, path: to, label, icon }) => (
             <a
+              className={item === 'notifications' ? 'vf-app-nav-notifications' : undefined}
               href={to}
               key={to}
               aria-current={path === to ? 'page' : undefined}
@@ -150,7 +219,15 @@ export function Workspace({
               >
                 <path d={icon} />
               </svg>
-              <span className="vf-app-nav-label">{label}</span>
+              <span className="vf-app-nav-text">
+                <span className="vf-app-nav-label">{label}</span>
+                {item === 'notifications' && unreadCount !== undefined && unreadCount > 0 && (
+                  <>
+                    {' '}
+                    <span className="vf-app-nav-count">— {unreadCount > 99 ? '99+' : unreadCount}</span>
+                  </>
+                )}
+              </span>
             </a>
           ))}
         </nav>
@@ -172,7 +249,16 @@ export function Workspace({
       </header>
       <main className="vf-app-main" id="vf-main" ref={main} tabIndex={-1}>
         {page ? (
-          page === 'notifications' ? <NotificationsPage /> : (
+          page === 'notifications' ? (
+            <NotificationsPage
+              unreadCount={unreadCount}
+              onUnreadCount={updateUnreadCount}
+              revision={notificationsRevision}
+              onReadStart={trackNotificationRead}
+              marking={markingNotification}
+              onMarkRead={markNotificationRead}
+            />
+          ) : (
             <PendingOrderReturns.Provider value={pendingReturns}>
               <Fragment key={page === 'overview' ? ordersRevision : page}>{pages[page]}</Fragment>
             </PendingOrderReturns.Provider>

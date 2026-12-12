@@ -1,7 +1,6 @@
 import { Button, Input } from '../../shared/ui/controls';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { adminFetch } from '../../shared/api/admin';
-import { useAdminRevision } from '../../shared/api/adminRevisions';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { AdminApiError, adminFetch } from '../../shared/api/admin';
 import { Select } from '../../shared/ui/Select';
 import './notifications.css';
 
@@ -56,10 +55,23 @@ interface Result {
   failed?: string;
 }
 
-export function NotificationsPage() {
+export function NotificationsPage({
+  unreadCount,
+  onUnreadCount,
+  revision: notificationsRevision,
+  onReadStart,
+  marking,
+  onMarkRead,
+}: {
+  unreadCount: number | undefined;
+  onUnreadCount: (count: number) => void;
+  revision: number;
+  onReadStart: (request: AbortController) => void;
+  marking: string;
+  onMarkRead: (id: string) => Promise<void>;
+}) {
   const heading = useRef<HTMLHeadingElement>(null);
   const markTrigger = useRef<HTMLButtonElement | null>(null);
-  const write = useRef<AbortController | null>(null);
   const [search, setSearch] = useState('');
   const [kind, setKind] = useState('');
   const [read, setRead] = useState('');
@@ -67,9 +79,7 @@ export function NotificationsPage() {
   const [page, setPage] = useState(1);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result>({});
-  const [marking, setMarking] = useState('');
   const [markError, setMarkError] = useState('');
-  const liveRevision = useAdminRevision('notifications.changed');
   const q = search.trim();
   const params = new URLSearchParams({ pageSize: '20', sort });
   if (q) params.set('q', q);
@@ -77,7 +87,7 @@ export function NotificationsPage() {
   if (read) params.set('read', read);
   const filterPath = `/notifications?${params}&page=`;
   const path = filterPath + page;
-  const revision = `${path}:${attempt}:${liveRevision}`;
+  const revision = `${path}:${attempt}:${notificationsRevision}`;
   const { snapshot } = result;
   const data = snapshot?.path === path ? snapshot.data : undefined;
   const failed = result.failed === revision;
@@ -87,29 +97,35 @@ export function NotificationsPage() {
   const prevDisabled = loading || page <= 1;
   const nextDisabled = loading || page >= pages;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const request = new AbortController();
-    const timer = window.setTimeout(() => {
-      void adminFetch<NotificationPage>(path, { signal: request.signal }).then(
-        (data) => {
-          if (request.signal.aborted) return;
-          const last = Math.max(1, Math.ceil(data.total / data.pageSize));
-          if (page > last) setPage(last);
-          else setResult({ snapshot: { path, revision, data } });
-        },
-        () => {
-          if (!request.signal.aborted) setResult((prior) => ({ ...prior, failed: revision }));
-        },
-      );
-    }, q ? 250 : 0);
+    onReadStart(request);
+    let retryTimer: number | undefined;
 
+    async function loadPage(canRetry: boolean) {
+      if (request.signal.aborted) return;
+      try {
+        const data = await adminFetch<NotificationPage>(path, { signal: request.signal });
+        if (request.signal.aborted) return;
+        onUnreadCount(data.unreadCount);
+        const last = Math.max(1, Math.ceil(data.total / data.pageSize));
+        if (page > last) setPage(last);
+        else setResult({ snapshot: { path, revision, data } });
+      } catch (error) {
+        if (request.signal.aborted) return;
+        setResult((prior) => ({ ...prior, failed: revision }));
+        if (!canRetry || (error instanceof AdminApiError && error.status < 500)) return;
+        retryTimer = window.setTimeout(() => void loadPage(false), 1000);
+      }
+    }
+
+    const timer = window.setTimeout(() => void loadPage(true), q ? 250 : 0);
     return () => {
       window.clearTimeout(timer);
+      window.clearTimeout(retryTimer);
       request.abort();
     };
-  }, [page, path, q, revision]);
-
-  useEffect(() => () => write.current?.abort(), []);
+  }, [onReadStart, onUnreadCount, page, path, q, revision]);
 
   useLayoutEffect(() => {
     if (markTrigger.current && !markTrigger.current.isConnected) {
@@ -119,25 +135,13 @@ export function NotificationsPage() {
   }, [path, snapshot]);
 
   async function markRead(id: string, button: HTMLButtonElement) {
-    if (write.current) return;
-    const request = new AbortController();
-    write.current = request;
+    if (marking) return;
     markTrigger.current = document.activeElement === button ? button : null;
-    setMarking(id);
     setMarkError('');
     try {
-      await adminFetch<void>(`/notifications/${encodeURIComponent(id)}/read`, {
-        method: 'PATCH',
-        signal: request.signal,
-      });
-      if (!request.signal.aborted) setAttempt((value) => value + 1);
+      await onMarkRead(id);
     } catch {
-      if (!request.signal.aborted) setMarkError('Не вдалося позначити сповіщення прочитаним.');
-    } finally {
-      if (!request.signal.aborted) {
-        write.current = null;
-        setMarking('');
-      }
+      if (heading.current) setMarkError('Не вдалося позначити сповіщення прочитаним.');
     }
   }
 
@@ -145,7 +149,7 @@ export function NotificationsPage() {
     <section className="vf-notifications" aria-labelledby="vf-notifications-title">
       <header>
         <h1 id="vf-notifications-title" ref={heading} tabIndex={-1}>Сповіщення</h1>
-        {snapshot && <p role="status">Непрочитані: {snapshot.data.unreadCount}</p>}
+        {unreadCount !== undefined && <p role="status">Непрочитані: {unreadCount}</p>}
       </header>
       <div className="vf-notifications-controls">
         <div className="vf-select">
