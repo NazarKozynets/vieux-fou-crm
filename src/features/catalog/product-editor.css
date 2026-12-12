@@ -210,7 +210,8 @@
   width: 100%;
   height: 100%;
   border-radius: inherit;
-  object-fit: cover;
+  background: #b5b5b5;
+  object-fit: contain;
 }
 
 .vf-product-photos .vf-product-photo-add {
