@@ -224,7 +224,9 @@ export function Workspace({
                 {item === 'notifications' && unreadCount !== undefined && unreadCount > 0 && (
                   <>
                     {' '}
-                    <span className="vf-app-nav-count">— {unreadCount > 99 ? '99+' : unreadCount}</span>
+                    <span className="vf-app-nav-count">
+                      <span>—</span>{' '}<span>{unreadCount > 99 ? '99+' : unreadCount}</span>
+                    </span>
                   </>
                 )}
               </span>

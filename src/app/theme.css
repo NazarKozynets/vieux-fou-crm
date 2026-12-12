@@ -52,7 +52,7 @@ body {
   --vf-sidebar: #101113;
   --vf-sidebar-divider: #090b0c;
   display: grid;
-  grid-template-columns: clamp(220px, 18.5vw, 267px) minmax(0, 1fr);
+  grid-template-columns: clamp(220px, 18.5vw, 276px) minmax(0, 1fr);
   min-height: 100svh;
   background: #101e24;
 }
@@ -157,15 +157,19 @@ body {
 .vf-app-nav-text {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   column-gap: 0.55em;
   min-width: 0;
 }
 
 .vf-app-nav-count {
+  display: inline-flex;
+  align-items: center;
+  column-gap: inherit;
   color: var(--vf-muted);
   font-size: 0.82em;
   font-variant-numeric: tabular-nums;
+  line-height: 1;
   white-space: nowrap;
 }
 
@@ -340,6 +344,10 @@ body {
   .vf-app-nav .vf-app-nav-notifications {
     gap: 6px;
     padding-inline-end: 6px;
+  }
+
+  .vf-app-nav-notifications .vf-app-nav-text {
+    column-gap: 0.38em;
   }
 
   .vf-app-logout-error {
