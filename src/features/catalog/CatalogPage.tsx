@@ -1,4 +1,4 @@
-import { Button, Choice, Input } from '../../shared/ui/controls';
+import { Button, Choice, Icon, Input } from '../../shared/ui/controls';
 import { useEffect, useRef, useState } from 'react';
 import { adminFetch } from '../../shared/api/admin';
 import { useAdminRevision } from '../../shared/api/adminRevisions';
@@ -132,7 +132,9 @@ export function CatalogPage() {
           <Button type="button" variant="primary" onClick={() => {
             setConfirmation('');
             setEditor({ kind: 'product' });
-          }}>Додати товар</Button>
+          }}>
+            Додати товар <Icon name="plus" />
+          </Button>
         )}
       </div>
 

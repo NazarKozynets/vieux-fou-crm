@@ -223,6 +223,7 @@ details[open] > .vf-summary .vf-icon-chevron { transform: rotate(180deg); }
   cursor: pointer;
   overflow-wrap: anywhere;
 }
+.vf-select-options li + li { margin-block-start: 4px; }
 .vf-select-options li:is(:hover, [data-active]) { background: var(--vf-control-selected); }
 .vf-select-mark {
   display: grid;

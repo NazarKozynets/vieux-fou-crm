@@ -376,7 +376,8 @@ function FulfillmentEditor({
         <form className="vf-orders-edit" onSubmit={submit}>
           <fieldset disabled={saving || needsReload}>
             {available.length > 0 && (
-              <Select label="Новий статус" value={status && !available.includes(status) ? '' : status}
+              <Select className="vf-orders-status-select" label="Новий статус"
+                value={status && !available.includes(status) ? '' : status}
                 disabled={saving || needsReload}
                 onChange={onStatusChange}
                 options={[

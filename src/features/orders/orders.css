@@ -84,10 +84,6 @@
   border-top: 1px solid var(--vf-stroke);
 }
 
-.vf-orders-page .vf-orders-results tbody tr:is(:hover, :focus-within) {
-  background: var(--vf-hover);
-}
-
 .vf-orders-page .vf-orders-results th:last-child,
 .vf-orders-page .vf-orders-amount {
   text-align: right;
@@ -110,6 +106,7 @@
 }
 
 .vf-orders-page .vf-orders-number button:hover {
+  background: transparent;
   text-decoration-color: currentColor;
 }
 
@@ -180,7 +177,7 @@
 }
 
 .vf-orders-page .vf-orders-detail {
-  width: min(680px, calc(100% - 32px));
+  width: min(920px, calc(100% - 32px));
   max-height: calc(100dvh - 32px);
   padding: clamp(16px, 3vw, 26px);
   border: 1px solid var(--vf-stroke);
@@ -294,6 +291,10 @@
 .vf-orders-page .vf-orders-edit p {
   margin: 8px 0 0;
   color: var(--vf-muted);
+}
+
+.vf-orders-status-select {
+  inline-size: min(100%, 15rem);
 }
 
 .vf-orders-tracking {
