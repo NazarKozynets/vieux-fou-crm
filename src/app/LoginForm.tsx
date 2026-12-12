@@ -99,7 +99,7 @@ export function LoginForm({
             {error === 'request' && 'Не вдалося увійти. Спробуйте ще раз.'}
           </p>
         )}
-        <button className="vf-auth-button" type="submit" disabled={pending}>
+        <button className="vf-auth-button vf-button-primary" type="submit" disabled={pending}>
           {pending ? 'Входимо…' : 'Увійти'}
         </button>
       </form>

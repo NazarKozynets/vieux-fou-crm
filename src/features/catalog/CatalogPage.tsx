@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { adminFetch } from '../../shared/api/admin';
 import { useAdminRevision } from '../../shared/api/adminRevisions';
 import { categories, type AdminProduct, type CatalogModel, type CatalogSnapshot } from './catalog';
-import { InventoryEditor } from './InventoryEditor';
+import { InventoryDisclosure, InventoryEditor } from './InventoryEditor';
 import { ModelEditor } from './ModelEditor';
 import { ProductEditor } from './ProductEditor';
 import './catalog.css';
@@ -110,6 +110,8 @@ export function CatalogPage() {
 
   const groups = groupsFrom(snapshot);
   const active = selected && (groups.find(({ id }) => id === selected.id) ?? selected);
+  const editingProduct = editor?.kind === 'product' ? editor.product : undefined;
+  const latestProduct = editingProduct && snapshot?.items.find(({ id }) => id === editingProduct.id);
   const models = groups.flatMap(({ model }) => model ? [model] : []);
   const query = search.trim().toLocaleLowerCase('uk-UA');
   const matchesQuery = (value: string) => value.toLocaleLowerCase('uk-UA').includes(query);
@@ -128,7 +130,7 @@ export function CatalogPage() {
       <div className="vf-catalog-heading">
         <h1 id="vf-catalog-title" tabIndex={-1} ref={heading}>Каталог</h1>
         {snapshot && !active && !editor && (
-          <button type="button" className="vf-catalog-primary" onClick={() => {
+          <button type="button" className="vf-button-primary" onClick={() => {
             setConfirmation('');
             setEditor({ kind: 'product' });
           }}>Додати товар</button>
@@ -155,12 +157,14 @@ export function CatalogPage() {
         }}>{editor ? 'До моделі' : 'До каталогу'}</button>
       )}
       {editor?.kind === 'product' && (
-        <ProductEditor product={editor.product} modelId={editor.modelId} models={models}
-          latest={snapshot?.items.find(({ id }) => id === editor.product?.id)}
-          onCancel={() => {
-            setEditor(undefined);
-            if (!active) heading.current?.focus();
-          }} onSaved={saveProduct} />
+        <>
+          {editingProduct && <InventoryDisclosure product={latestProduct ?? editingProduct} />}
+          <ProductEditor product={editingProduct} modelId={editor.modelId} models={models}
+            latest={latestProduct} onCancel={() => {
+              setEditor(undefined);
+              if (!active) heading.current?.focus();
+            }} onSaved={saveProduct} />
+        </>
       )}
       {editor?.kind === 'inventory' && (
         <InventoryEditor product={snapshot?.items.find(({ id }) => id === editor.product.id) ?? editor.product} />

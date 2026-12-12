@@ -140,7 +140,7 @@ export function App({ pages }: { pages: WorkspacePages }) {
               <>
                 <p role="alert">Не вдалося перевірити сеанс.</p>
                 <button
-                  className="vf-auth-button"
+                  className="vf-auth-button vf-button-primary"
                   type="button"
                   onClick={() => {
                     setSession('checking');

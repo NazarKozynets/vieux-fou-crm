@@ -23,7 +23,23 @@ function mergePositions(current: Partial<Record<Size, Position>>, incoming: Posi
   return latest;
 }
 
-export function InventoryEditor({ product }: { product: AdminProduct }) {
+export function InventoryDisclosure({ product }: { product: AdminProduct }) {
+  const [visited, setVisited] = useState(false);
+
+  return (
+    <details className="vf-catalog-editor-stock" onToggle={({ currentTarget }) => {
+      if (currentTarget.open) setVisited(true);
+    }}>
+      <summary>Залишки за розмірами</summary>
+      {visited && <InventoryEditor product={product} focusHeading={false} />}
+    </details>
+  );
+}
+
+export function InventoryEditor({ product, focusHeading = true }: {
+  product: AdminProduct;
+  focusHeading?: boolean;
+}) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [attempt, setAttempt] = useState(0);
   const [positions, setPositions] = useState<Partial<Record<Size, Position>>>();
@@ -31,7 +47,9 @@ export function InventoryEditor({ product }: { product: AdminProduct }) {
   const liveRevision = useAdminRevision('catalog.changed');
   const path = `/inventory/${encodeURIComponent(product.id)}`;
 
-  useEffect(() => heading.current?.focus(), []);
+  useEffect(() => {
+    if (focusHeading) heading.current?.focus();
+  }, [focusHeading]);
 
   useEffect(() => {
     const request = new AbortController();
@@ -140,7 +158,11 @@ function InventoryRow({ size, position, listed, path, onSaved, onRefresh }: {
       <tr>
         <th scope="row">{size}</th>
         <td>
-          <span>{position ? position.physical ?? 'Не налаштовано' : '—'}</span>
+          {position?.physical == null ? (
+            <span>{position ? 'Не налаштовано' : '—'}</span>
+          ) : draft && (
+            <span>Було {position.physical}</span>
+          )}
           <form className="vf-catalog-stock-edit" onSubmit={submit}>
             <input ref={input} type="number" min={0} max={maxPhysical} step={1} inputMode="numeric"
               aria-label={`Фізична кількість, ${size}`} aria-describedby={feedbackId}
@@ -151,7 +173,8 @@ function InventoryRow({ size, position, listed, path, onSaved, onRefresh }: {
                 setDraft({ physical, version: draft?.version ?? position.version });
                 if (feedback !== 'conflict') setFeedback(undefined);
               }} required />
-            <button type="submit" aria-label={`Зберегти залишок, ${size}`} aria-disabled={!canSave}>
+            <button className="vf-button-primary" type="submit"
+              aria-label={`Зберегти залишок, ${size}`} aria-disabled={!canSave}>
               {saving ? 'Зберігаємо…' : 'Зберегти'}
             </button>
           </form>

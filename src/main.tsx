@@ -13,6 +13,7 @@ import { CatalogPage } from './features/catalog/CatalogPage';
 import { OrdersPage } from './features/orders/OrdersPage';
 import { OverviewPage } from './features/overview/OverviewPage';
 import './app/theme.css';
+import './shared/controls.css';
 
 const root = document.getElementById('root');
 

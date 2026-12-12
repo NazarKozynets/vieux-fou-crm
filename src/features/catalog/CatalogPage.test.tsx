@@ -25,6 +25,43 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it('saves stock from the color editor without submitting its unsaved fields', async () => {
+  const inventory = { size: 'M', physical: 1, reserved: 0, available: 1, version: 0 };
+  const writes: [string, unknown][] = [];
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (init?.method === 'PATCH') {
+      writes.push([url, JSON.parse(String(init.body))]);
+    }
+    if (url === '/api/admin/catalog') return Response.json(catalog);
+    if (url === '/api/admin/inventory/vf-tee-02') {
+      return Response.json({ items: [inventory] });
+    }
+    if (url === '/api/admin/inventory/vf-tee-02/M') {
+      return Response.json({ ...inventory, physical: 2, available: 2, version: 1 });
+    }
+    return new Response(null, { status: 404 });
+  }));
+  const user = userEvent.setup();
+  render(<CatalogPage />);
+  await user.click(await screen.findByRole('button', { name: 'Спільна модель' }));
+  await user.click(screen.getByRole('button', { name: 'Редагувати колір Білий' }));
+  const name = screen.getByLabelText<HTMLInputElement>('Назва');
+  await user.clear(name);
+  await user.type(name, 'Чернетка назви');
+
+  const summary = screen.getByText('Залишки за розмірами');
+  await user.click(summary);
+  const amount = await screen.findByLabelText<HTMLInputElement>('Фізична кількість, M');
+  await user.clear(amount);
+  await user.type(amount, '2');
+  await user.click(screen.getByRole('button', { name: 'Зберегти залишок, M' }));
+  await screen.findByText('Залишок M збережено.');
+  await user.click(summary);
+
+  expect(name.value).toBe('Чернетка назви');
+  expect(writes).toEqual([['/api/admin/inventory/vf-tee-02/M', { physical: 2, expectedVersion: 0 }]]);
+});
+
 it('groups colors, saves shared measurements and preserves a count through live updates and a 409', async () => {
   let position = { size: 'M', physical: null as number | null, reserved: 0, available: 0, version: 0 };
   let model = catalog.models?.[0];
