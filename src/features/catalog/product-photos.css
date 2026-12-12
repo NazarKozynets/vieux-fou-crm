@@ -29,7 +29,7 @@
   display: grid;
   place-items: center;
   width: 100%;
-  height: clamp(142px, 16vw, 210px);
+  height: clamp(126px, 12vw, 164px);
   overflow: hidden;
   border: 1px solid var(--vf-control-outline);
   border-radius: 11px;
@@ -38,6 +38,8 @@
 }
 
 .vf-photo-preview img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;

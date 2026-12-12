@@ -1,4 +1,5 @@
 import { Button, Choice, Icon, Input } from '../../shared/ui/controls';
+import { FieldLabel } from '../../shared/ui/FieldLabel';
 import { useEffect, useRef, useState } from 'react';
 import { adminFetch } from '../../shared/api/admin';
 import { useAdminRevision } from '../../shared/api/adminRevisions';
@@ -199,9 +200,14 @@ export function CatalogPage() {
       {snapshot && !active && !editor && (
         <>
           <div className="vf-catalog-controls">
-            <Input type="search" aria-label="Пошук моделі або кольору" placeholder="Пошук моделі або кольору"
-              value={search} onChange={(event) => setSearch(event.target.value)}
-              onClear={() => setSearch('')} />
+            <div className="vf-catalog-search">
+              <FieldLabel htmlFor="vf-catalog-query" help="Введіть назву моделі, колір або URL-ідентифікатор.">
+                Пошук моделі або кольору
+              </FieldLabel>
+              <Input id="vf-catalog-query" type="search" placeholder="Наприклад, Футболка Le Fou"
+                value={search} onChange={(event) => setSearch(event.target.value)}
+                onClear={() => setSearch('')} />
+            </div>
             <div className="vf-catalog-filters" role="group" aria-label="Видимість кольорів">
               {filters.map(({ id, label }) => (
                 <Choice key={id} kind="radio" name="catalog-visibility-filter" value={id}

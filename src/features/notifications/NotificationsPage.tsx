@@ -1,4 +1,5 @@
 import { Button, Input } from '../../shared/ui/controls';
+import { FieldLabel } from '../../shared/ui/FieldLabel';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { AdminApiError, adminFetch } from '../../shared/api/admin';
 import { Select } from '../../shared/ui/Select';
@@ -153,18 +154,22 @@ export function NotificationsPage({
       </header>
       <div className="vf-notifications-controls">
         <div className="vf-select">
-          <label htmlFor="vf-notifications-query">Пошук</label>
-          <Input id="vf-notifications-query" type="search" value={search} maxLength={100}
+          <FieldLabel htmlFor="vf-notifications-query" help="Знайдіть сповіщення за словами в заголовку або повідомленні.">
+            Пошук
+          </FieldLabel>
+          <Input id="vf-notifications-query" type="search" value={search} maxLength={100} placeholder="Наприклад, оплата"
             onClear={() => { setSearch(''); setPage(1); }} onChange={(event) => {
             setSearch(event.target.value);
             if (event.target.value.trim() !== q) setPage(1);
           }} />
         </div>
-        <Select label="Тип події" value={kind} options={kindOptions}
+        <Select label="Тип події" help="Оберіть події про замовлення, оплату або склад." value={kind} options={kindOptions}
           onChange={(value) => { setKind(value); setPage(1); }} />
-        <Select label="Стан" value={read} options={readOptions}
+        <Select label="Стан" help="Покажіть усі, лише непрочитані або лише прочитані сповіщення."
+          value={read} options={readOptions}
           onChange={(value) => { setRead(value); setPage(1); }} />
-        <Select label="Порядок" value={sort} options={orderOptions}
+        <Select label="Порядок" help="Оберіть, які сповіщення показувати першими — нові чи давні."
+          value={sort} options={orderOptions}
           onChange={(value) => { setSort(value); setPage(1); }} />
       </div>
       {!data && loading && <p role="status">Завантажуємо сповіщення…</p>}
