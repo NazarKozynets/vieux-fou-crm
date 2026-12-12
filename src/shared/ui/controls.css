@@ -54,7 +54,7 @@
 
 .vf-button-primary:hover:not(:disabled, [aria-disabled='true']),
 .vf-button[aria-pressed='true']:hover:not(:disabled, [aria-disabled='true']) {
-  background: #f7f7f4;
+  background: var(--vf-control-main-hover, #f7f7f4);
 }
 
 .vf-button-quiet { background: transparent; }

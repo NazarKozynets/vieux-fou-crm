@@ -204,14 +204,10 @@
   padding: clamp(16px, 3vw, 26px);
   border: 1px solid var(--vf-stroke);
   border-radius: var(--vf-radius);
-  background: var(--vf-paper);
+  background: var(--vf-chrome);
   color: var(--vf-ink);
   overscroll-behavior: contain;
   scroll-padding-block-start: 105px;
-}
-
-.vf-orders-page .vf-orders-detail::backdrop {
-  background: rgb(9 15 18 / 75%);
 }
 
 .vf-orders-page .vf-orders-dialog-header {
@@ -223,7 +219,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  background: var(--vf-paper);
+  background: var(--vf-chrome);
 }
 
 .vf-orders-page .vf-orders-dialog-header h2 {

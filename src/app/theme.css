@@ -209,8 +209,43 @@ body {
   color: var(--vf-error);
 }
 
+.vf-app-main,
+.vf-photo-drag-preview {
+  --vf-paper: #191818;
+  --vf-chrome: #211e1e;
+  --vf-ink: #f1e8dc;
+  --vf-muted: #c2b7ae;
+  --vf-stroke: #403b3b;
+  --vf-control-stroke: #82746e;
+  --vf-input: #282424;
+  --vf-hover: #302929;
+  --vf-accent: #6a3e45;
+  --vf-accent-stroke: #905d63;
+  --vf-on-accent: #fbede3;
+  --vf-pay-bg: #413c36;
+  --vf-pay-ink: #efe5d6;
+  --vf-due-bg: #47382d;
+  --vf-due-ink: #f1d5b2;
+  --vf-control-surface: #2a2829;
+  --vf-control-hover: #353031;
+  --vf-control-selected: #5e3d3f;
+  --vf-control-disabled: #373232;
+  --vf-control-disabled-ink: #b9ada7;
+  --vf-control-outline: #665a56;
+  --vf-control-main: #e5dbd0;
+  --vf-control-main-hover: #f3e8da;
+  --vf-control-on-main: #251e1e;
+  --vf-control-menu: #2b2728;
+}
+
 .vf-app-main {
   min-width: 0;
+  background: var(--vf-paper);
+  color: var(--vf-ink);
+}
+
+.vf-app-main dialog::backdrop {
+  background: rgb(17 15 15 / 75%);
 }
 .vf-app-main:focus,
 .vf-auth h1:focus {

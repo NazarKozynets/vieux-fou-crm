@@ -34,7 +34,7 @@
   padding: 7px;
   border: 1px solid var(--vf-control-outline);
   border-radius: 11px;
-  background: #202327;
+  background: var(--vf-input);
   color: var(--vf-muted);
 }
 

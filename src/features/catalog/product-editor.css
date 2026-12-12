@@ -1,15 +1,9 @@
 .vf-catalog-page.vf-catalog-page-create {
   min-height: 100%;
   padding: clamp(20px, 2vw, 26px) clamp(12px, 1.55vw, 22px) 16px;
-  background: #0f1e25;
 }
 
 .vf-product-editor {
-  --vf-ink: #f5efe7;
-  --vf-control-surface: #2f3235;
-  --vf-control-hover: #393c3f;
-  --vf-control-outline: #5b6063;
-  --vf-control-main: #f7eddf;
   --vf-control-height: 41px;
   --vf-control-inset: 12px;
   container: vf-product / inline-size;
@@ -50,9 +44,9 @@
 .vf-product-status {
   flex: none;
   padding: 4px 10px;
-  border: 1px solid #44474a;
+  border: 1px solid var(--vf-stroke);
   border-radius: 8px;
-  background: #2b2e31;
+  background: var(--vf-control-surface);
   line-height: 1.3;
 }
 
@@ -85,9 +79,9 @@
 .vf-product-card {
   min-width: 0;
   padding: clamp(14px, 1.2vw, 16px);
-  border: 1px solid #474c4e;
+  border: 1px solid var(--vf-stroke);
   border-radius: 13px;
-  background: #202427;
+  background: var(--vf-chrome);
 }
 
 .vf-product-editor .vf-product-card h2 {
@@ -192,9 +186,9 @@
   inset-inline-start: 8px;
   width: 25px;
   aspect-ratio: 1;
-  border: 1px solid #868e92;
+  border: 1px solid var(--vf-control-stroke);
   border-radius: 6px;
-  background: linear-gradient(135deg, #222629 47%, #777d80 48% 51%, #222629 52%);
+  background: linear-gradient(135deg, var(--vf-input) 47%, var(--vf-control-stroke) 48% 51%, var(--vf-input) 52%);
   pointer-events: none;
 }
 
@@ -231,9 +225,9 @@
 }
 
 .vf-product-sizes .vf-choice:has(input:checked) {
-  border-color: #86424c;
-  background: #5a3037;
-  color: var(--vf-ink);
+  border-color: var(--vf-accent-stroke);
+  background: var(--vf-control-selected);
+  color: var(--vf-on-accent);
 }
 
 .vf-product-sizes .vf-choice-mark {
@@ -246,10 +240,6 @@
   gap: 8px;
   margin-top: 5px;
   --vf-control-inset: 9px;
-}
-
-.vf-product-description {
-  background: #202328;
 }
 
 .vf-product-description .vf-textarea {
@@ -277,13 +267,13 @@
   width: 47px;
   height: 25px;
   padding: 3px;
-  color: #f7eddf;
+  color: var(--vf-control-main);
 }
 
 .vf-product-publication .vf-choice-switch input:checked {
-  border-color: #783c47;
-  background: #6d3941;
-  color: #f7eddf;
+  border-color: var(--vf-accent-stroke);
+  background: var(--vf-accent);
+  color: var(--vf-on-accent);
 }
 
 .vf-product-publication .vf-choice-switch input::before {
@@ -299,11 +289,7 @@
   border: 1px solid var(--vf-control-outline);
   border-radius: 13px;
   color: var(--vf-ink);
-  background: #202427;
-}
-
-.vf-product-draft-dialog::backdrop {
-  background: rgb(9 14 18 / 70%);
+  background: var(--vf-chrome);
 }
 
 .vf-product-draft-dialog p {
