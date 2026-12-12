@@ -1,0 +1,114 @@
+.vf-photo-picker {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  align-content: start;
+}
+
+.vf-photo-picker .vf-photo-upload {
+  justify-self: start;
+  min-height: 42px;
+  border: 1px dashed var(--vf-control-outline);
+  color: var(--vf-ink);
+  background: transparent;
+  font-size: inherit;
+}
+
+.vf-photo-picker:not(:has(.vf-photo-preview)) .vf-photo-upload {
+  justify-self: stretch;
+  min-height: 128px;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vf-photo-picker .vf-photo-upload:disabled { color: var(--vf-muted); }
+.vf-photo-upload .vf-icon { width: 16px; height: 16px; }
+
+.vf-photo-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: clamp(142px, 16vw, 210px);
+  overflow: hidden;
+  border: 1px solid var(--vf-control-outline);
+  border-radius: 11px;
+  background: #202327;
+  color: var(--vf-muted);
+}
+
+.vf-photo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.vf-photo-preview .vf-photo-remove {
+  position: absolute;
+  inset: 8px 8px auto auto;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 1px solid var(--vf-control-outline);
+}
+
+.vf-photo-strip {
+  display: flex;
+  gap: 7px;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  padding: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--vf-control-outline) transparent;
+}
+
+.vf-photo-thumb {
+  position: relative;
+  flex: 0 0 60px;
+  height: 60px;
+  padding: 2px;
+  overflow: hidden;
+  border: 1px solid var(--vf-control-outline);
+  border-radius: 8px;
+  background: var(--vf-control-surface);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.vf-photo-thumb:disabled { cursor: wait; }
+.vf-photo-thumb[aria-pressed='true'] { border-color: var(--vf-control-main); }
+.vf-photo-thumb[data-dragged] { opacity: 0.55; cursor: grabbing; }
+.vf-photo-thumb[data-target]:not([data-dragged]) { outline: 2px solid var(--vf-focus); outline-offset: 1px; }
+
+.vf-photo-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 5px;
+  pointer-events: none;
+}
+
+.vf-photo-thumb span {
+  position: absolute;
+  inset: auto auto 3px 3px;
+  min-width: 16px;
+  padding: 1px 4px;
+  border-radius: 5px;
+  color: var(--vf-control-on-main);
+  background: var(--vf-control-main);
+  font: 700 11px/1.25 var(--vf-ui);
+  text-align: center;
+  pointer-events: none;
+}
+
+.vf-photo-hint,
+.vf-photo-error {
+  margin: 0;
+  color: var(--vf-muted);
+  font-size: 0.84em;
+}
+
+.vf-photo-error { color: var(--vf-error); }
