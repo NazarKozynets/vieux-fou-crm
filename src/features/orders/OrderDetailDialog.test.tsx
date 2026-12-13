@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AdminRevisions, initialAdminRevisions } from '../../shared/api/adminRevisions';
@@ -98,6 +98,32 @@ it('keeps live drafts and replays a response lost after commit even after reopen
   expect(writes[0]?.requestId).toMatch(/^[a-f0-9-]{36}$/u);
   expect(writes[1]).toEqual(writes[0]);
   expect(pending.size).toBe(0);
+});
+
+it('shows the exact catalog variant photo and falls back if it cannot be displayed', async () => {
+  const cover = '/images/clo/tee-noir-front.webp';
+  const order: AdminOrderDetail = { ...original, fulfillmentStatus: 'new' };
+  const fetch = vi.fn(async (url: string) => Response.json(url === '/api/admin/catalog'
+    ? { items: [
+      { id: 'black-tee', image: cover },
+      { id: 'different-white-tee', name: 'Футболка біла', image: '/images/other-white-tee.webp' },
+    ] }
+    : order));
+  vi.stubGlobal('fetch', fetch);
+
+  render(<OrderDetailPanel order={order} onBack={() => {}} onBusyChange={() => {}} onRefresh={() => {}} />);
+
+  const photo = await screen.findByAltText('');
+  const items = screen.getAllByRole('listitem');
+  expect(items[1]?.contains(photo)).toBe(true);
+  expect(photo.getAttribute('src')).toBe(cover);
+  expect(items[0]?.querySelector('img')).toBeNull();
+  expect(items[0]?.querySelector('.vf-order-panel-package')).toBeTruthy();
+  expect(fetch.mock.calls.filter(([url]) => url === '/api/admin/catalog')).toHaveLength(1);
+
+  fireEvent.error(photo);
+  expect(screen.queryByAltText('')).toBeNull();
+  expect(items[1]?.querySelector('.vf-order-panel-package')).toBeTruthy();
 });
 
 it('keeps the embedded order open while editing fulfillment or receiving a return', async () => {

@@ -225,7 +225,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.vf-order-panel-product-placeholder {
+.vf-order-panel-product-thumbnail {
+  position: relative;
   display: grid;
   grid-row: span 2;
   place-items: center;
@@ -233,8 +234,17 @@
   aspect-ratio: 1;
   border: 1px solid var(--vf-stroke);
   border-radius: var(--vf-radius);
+  overflow: hidden;
   background: var(--vf-input);
   color: var(--vf-muted);
+}
+
+.vf-order-panel-product-thumbnail img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .vf-order-panel-package {

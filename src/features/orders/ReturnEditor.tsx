@@ -2,8 +2,6 @@ import { Button, NumberInput } from '../../shared/ui/controls';
 import { FieldLabel } from '../../shared/ui/FieldLabel';
 import { useContext, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { AdminApiError, adminFetch } from '../../shared/api/admin';
-import { useAdminRevision } from '../../shared/api/adminRevisions';
-import type { CatalogSnapshot } from '../catalog/catalog';
 import type { AdminOrderDetail, ReceiveReturn } from './orderModels';
 import { PendingOrderReturns } from './pendingReturns';
 
@@ -25,8 +23,9 @@ function restoredCounts(request: ReceiveReturn | undefined) {
   return drafts;
 }
 
-export function ReturnEditor({ order, path, locked, onSavingChange, onSaved, onRefresh }: {
+export function ReturnEditor({ order, catalog, path, locked, onSavingChange, onSaved, onRefresh }: {
   order: AdminOrderDetail;
+  catalog: ReadonlyMap<string, { color: string }>;
   path: string;
   locked: boolean;
   onSavingChange: (saving: boolean) => void;
@@ -38,28 +37,13 @@ export function ReturnEditor({ order, path, locked, onSavingChange, onSaved, onR
   const fieldsId = useId();
   const pending = useContext(PendingOrderReturns);
   const [retry, setRetry] = useState(() => pending?.get(order.id));
-  const [colors, setColors] = useState(new Map<string, string>());
   const [drafts, setDrafts] = useState<Partial<Record<string, Counts>>>(() => restoredCounts(retry));
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | undefined>(() => retry ? 'unconfirmed' : undefined);
-  const liveRevision = useAdminRevision('catalog.changed');
   const eligible = order.receipt.status === 'placed' && !order.paymentTestMode &&
     ['shipped', 'delivered', 'returned'].includes(order.fulfillmentStatus);
 
   useEffect(() => () => active.current?.abort(), []);
-
-  useEffect(() => {
-    if (!eligible) return;
-    const request = new AbortController();
-    // The saved item name and variant ID remain visible if a color is absent from today's catalog.
-    void adminFetch<CatalogSnapshot>('/catalog', { signal: request.signal }).then(
-      ({ items }) => {
-        if (!request.signal.aborted) setColors(new Map(items.map(({ id, color }) => [id, color])));
-      },
-      () => {},
-    );
-    return () => request.abort();
-  }, [eligible, liveRevision]);
 
   if (!eligible && Object.keys(drafts).length === 0) return null;
 
@@ -160,7 +144,7 @@ export function ReturnEditor({ order, path, locked, onSavingChange, onSaved, onR
         {lines.map(({ key, name, productId, size, received, sellable, remaining }, index) => (
           <fieldset key={key}>
             <legend>{name} · {size}</legend>
-            <p>{[colors.get(productId), productId].filter(Boolean).join(' · ')}</p>
+            <p>{[catalog.get(productId)?.color, productId].filter(Boolean).join(' · ')}</p>
             <p>Прийнято {received}, з них придатних {sellable}. Ще можна прийняти {remaining}.</p>
             {(remaining > 0 || drafts[key]) && (
               <div className="vf-orders-return-inputs">
