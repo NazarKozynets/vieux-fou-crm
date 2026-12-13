@@ -21,7 +21,7 @@
 
 .vf-order-panel :is(.vf-order-panel-header h2, .vf-orders-detail-section h3) {
   margin: 0;
-  font-family: var(--vf-display);
+  font-family: var(--vf-ui);
   font-weight: 600;
   line-height: 1.05;
   overflow-wrap: anywhere;

@@ -148,7 +148,7 @@
 }
 
 .vf-orders-card-number {
-  font: 600 clamp(24px, 2vw, 29px) / 1.1 var(--vf-display);
+  font: 600 clamp(24px, 2vw, 29px) / 1.1 var(--vf-ui);
 }
 
 .vf-orders-card-status {
